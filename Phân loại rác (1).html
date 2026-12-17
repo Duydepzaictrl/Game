@@ -1,0 +1,1911 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Phân loại rác</title>
+<meta name="claude:search" content="Trò chơi phân loại rác cho một người chơi hoặc cả nhóm chung một màn hình, không tính giờ. Xe rác chạy đến từng đống rác, chọn thùng rác hữu cơ, tái chế hoặc vô cơ. Mỗi đống rác sạch nhận một hiệu ứng bất lợi, cuối mỗi vòng có sự kiện riêng. Có tim, quyền năng và chế độ toàn màn hình. Cuối mỗi vòng có trạm toán lớp 9 về tỉ số lượng giác của góc nhọn và hệ thức giữa cạnh, góc trong tam giác vuông. Nền xanh lá.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+  /* Bố cục: thanh trạng thái (vòng, điểm, tim, công cụ), hàng hiệu ứng bất lợi, sân chơi có xe rác và ba thùng, hàng quyền năng. Cột bên giải thích luật. Chế độ toàn màn hình chỉ phóng to khối trò chơi. */
+  :root {
+    --bg: #1c8a4b;
+    --bg-deep: #0f5c31;
+    --card: #f4fbf3;
+    --ink: #12301f;
+    --muted: #4a6a56;
+    --green-bin: #2e8b57;
+    --blue: #1f6fc2;
+    --grey: #5b6670;
+    --amber: #f2b705;
+    --good: #1b9a4a;
+    --bad: #d04a36;
+    --display: "Baloo 2", "Nunito", system-ui, sans-serif;
+    --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --cw: 112px;
+    --tw: 200px;
+    --pw: 92px;
+    color-scheme: light;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background: radial-gradient(120% 70% at 15% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-color: var(--bg);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    padding-block: 14px 30px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button, input { font: inherit; color: inherit; }
+  .app { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .ic { width: 22px; height: 22px; flex: none; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--card); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+  .logo svg { width: 32px; height: 32px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: 1.8rem; line-height: 1; margin: 0; color: #fff; }
+  .tag { margin: 3px 0 0; color: #d6f5df; font-weight: 700; font-size: .85rem; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (min-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr) 330px; } }
+  .game { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .game.full { position: fixed; inset: 0; z-index: 100; overflow: auto; gap: 8px;
+    padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: radial-gradient(120% 70% at 15% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%); background-color: var(--bg); }
+  .game.full .stage { height: auto; flex: 1 1 auto; min-height: 300px; }
+
+  /* Thanh trạng thái */
+  .hud { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; background: var(--card); border-radius: 16px; padding: 8px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.2); min-height: 60px; }
+  .grp { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .lab { display: block; font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .num { display: block; font-family: var(--display); font-size: 1.5rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #cfe0d3; transition: background .25s, transform .25s; }
+  .dot.done { background: var(--good); }
+  .dot.bad { background: var(--bad); }
+  .dot.cur { background: #fff; box-shadow: 0 0 0 3px var(--amber); transform: scale(1.1); }
+  .hearts { display: flex; gap: 3px; padding-top: 2px; }
+  .heart { width: 26px; height: 26px; display: block; }
+  .heart svg { width: 100%; height: 100%; display: block; }
+  .heart path { fill: #e5484d; stroke: #8f1f1f; stroke-width: 1.6; stroke-linejoin: round; transition: fill .3s; }
+  .heart.off path { fill: #e5ece7; stroke: #b4c3b9; }
+  .heart.lose { animation: heartLose .7s; }
+  .spacer { flex: 1 1 0; min-width: 0; }
+  .tools { display: flex; gap: 6px; flex: none; }
+  .icon-btn { width: 40px; height: 40px; border: 0; border-radius: 12px; background: #e3f0e6; color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.18); transition: transform .1s, box-shadow .1s; }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+  .icon-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  .fxbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 32px; }
+  .fxn { color: #d6f5df; font-weight: 700; font-size: .85rem; }
+  .fxc { display: inline-flex; align-items: center; gap: 6px; background: #fff0d8; color: #7a2e10; border-radius: 999px; padding: 3px 5px 3px 8px; font-weight: 800; font-size: .8rem; animation: fadeIn .35s; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .fxc.good { background: #d9f5df; color: #14612f; }
+  .fxc svg { width: 18px; height: 18px; }
+  .fxc em { font-style: normal; background: rgba(0,0,0,.12); border-radius: 999px; padding: 0 8px; min-width: 22px; text-align: center; }
+
+  /* Sân chơi */
+  .stage { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: 24px; background: #8fdcab;
+    height: clamp(500px, calc(100vh - 310px), 700px);
+    height: clamp(500px, calc(100svh - 310px), 700px);
+    box-shadow: 0 8px 0 rgba(0,0,0,.24); }
+  .stage.shake { animation: stageShake .3s; }
+  .scene { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: linear-gradient(180deg, #bdeccd 0%, #8fdcab 62%, #6bcb90 100%); }
+  #sceneSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sun { position: absolute; top: 14px; right: 22px; width: 70px; height: 70px; }
+  .sun::before { content: ""; position: absolute; inset: -30px; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255,240,150,.6) 0 8deg, transparent 8deg 24deg);
+    -webkit-mask: radial-gradient(circle, transparent 34%, #000 36%, transparent 70%); mask: radial-gradient(circle, transparent 34%, #000 36%, transparent 70%);
+    animation: spin 40s linear infinite; }
+  .sun::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7c2, #ffd84a); box-shadow: 0 0 24px 8px rgba(255,230,120,.6); }
+  .cloud { position: absolute; left: -160px; width: 100px; height: 28px; border-radius: 40px; background: rgba(255,255,255,.88); animation: drift var(--d) linear infinite; animation-delay: var(--dl); }
+  .cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+  .cloud::before { width: 42px; height: 42px; left: 14px; top: -20px; }
+  .cloud::after { width: 30px; height: 30px; left: 52px; top: -12px; }
+
+  .truck { position: absolute; left: 0; bottom: 20px; width: var(--tw); z-index: 3; }
+  .truck svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .wheel { transform-box: fill-box; transform-origin: center; }
+  .truck.moving { animation: truckBounce .34s ease-in-out infinite; }
+  .truck.moving .wheel { animation: wheelSpin .45s linear infinite; }
+  .pile { position: absolute; left: 0; bottom: 22px; width: var(--pw); z-index: 2; }
+  .pile[hidden] { display: none; }
+  .pile-in { transform-origin: 50% 100%; }
+  .pile svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pile.open .q { display: none; }
+  .pile.open .pile-in { animation: pileWobble 1.6s ease-in-out infinite; }
+
+  /* Món rác */
+  .tray { position: absolute; left: 0; right: 0; top: 64px; z-index: 8; display: flex; justify-content: center; gap: 10px; padding: 0 10px; pointer-events: none; }
+  .card { position: relative; pointer-events: auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 18px; }
+  .card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .card.drag { z-index: 9; cursor: grabbing; }
+  .card-in { width: var(--cw); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 7px; border-radius: 18px; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.16), 0 12px 22px rgba(0,0,0,.18); animation: cardIn .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d, 0s); transition: box-shadow .15s; }
+  .card.sel .card-in { box-shadow: 0 0 0 4px #ffd23f, 0 5px 0 rgba(0,0,0,.16), 0 12px 22px rgba(0,0,0,.18); }
+  .card.drag .card-in { box-shadow: 0 0 0 4px #ffd23f, 0 18px 30px rgba(0,0,0,.3); }
+  .card.wrong .card-in { animation: cardWrong .55s both; }
+  .art svg { display: block; width: calc(var(--cw) * .6); height: calc(var(--cw) * .6); pointer-events: none; }
+  .card strong { font-family: var(--display); font-size: .98rem; text-align: center; line-height: 1.1; pointer-events: none; }
+  .mat { display: block; font-style: normal; font-size: .7rem; font-weight: 800; color: #7a5a00; background: #fff2c9; border-radius: 8px; padding: 2px 6px; margin-top: 3px; text-align: center; pointer-events: none; }
+  .mat[hidden] { display: none; }
+  .card.noname strong { display: none; }
+  .card.noname .art svg { filter: blur(2.4px); }
+  .card.spin .art svg { animation: spinSlow 2.4s linear infinite; }
+  .card.tiny { --cw: 64px; }
+  .card.tiny strong { font-size: .7rem; }
+  .card.tiny .mat { font-size: .58rem; }
+
+  /* Thùng rác */
+  .bins { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 22px 12px 12px; background: linear-gradient(180deg, #e8f4ea, #cfe5d3); border-top: 6px solid #b4d3ba; position: relative; z-index: 4; }
+  .bin { position: relative; border: 0; background: none; padding: 0; cursor: pointer; color: var(--t); min-width: 0; transition: transform .15s cubic-bezier(.3,1.6,.5,1), opacity .2s, filter .2s; }
+  .bin:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 12px; }
+  .bin .body { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 108px; padding: 14px 6px 10px; border-radius: 6px 6px 16px 16px; text-align: center;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.14) 14px 16px), var(--c);
+    box-shadow: 0 6px 0 rgba(0,0,0,.28), inset 0 -10px 0 rgba(0,0,0,.1); transition: box-shadow .15s; }
+  .lid { position: absolute; left: -5px; right: -5px; top: -14px; height: 16px; border-radius: 8px; background: var(--c); filter: brightness(.88); box-shadow: 0 2px 0 rgba(0,0,0,.2); transform-origin: 8% 100%; transition: transform .22s cubic-bezier(.3,1.5,.5,1); z-index: 1; }
+  .lid::after { content: ""; position: absolute; left: 50%; top: -5px; width: 26px; height: 7px; margin-left: -13px; border-radius: 4px 4px 0 0; background: inherit; }
+  .bin.open .lid { transform: rotate(-32deg) translateY(-2px); }
+  .bin.over { transform: translateY(-6px) scale(1.04); }
+  .bin.over .body { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 0 7px var(--c), 0 0 24px 8px rgba(255,255,255,.6); }
+  .bin.dim { opacity: .38; filter: grayscale(.7); }
+  .bin.bump { animation: bump .38s; }
+  .bin.bad { animation: shake .4s; }
+  .bin.reveal .body { animation: revealPulse .7s ease-in-out infinite alternate; }
+  .bin.reveal::after { content: "Đáp án"; position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 3; background: var(--good); color: #fff; font-weight: 800; font-size: .72rem; padding: 3px 10px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); white-space: nowrap; }
+  .bins.blank .bin b, .bins.blank .bin small { filter: blur(6px); }
+  .key { position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.3); font-family: var(--display); font-weight: 700; font-size: .78rem; display: grid; place-items: center; }
+  .bico { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.92); display: grid; place-items: center; }
+  .bico svg { width: 30px; height: 30px; }
+  .bin b { font-family: var(--display); font-size: 1.05rem; line-height: 1.1; overflow-wrap: anywhere; transition: filter .3s; }
+  .bin small { font-size: .7rem; font-weight: 800; opacity: .94; line-height: 1.2; transition: filter .3s; }
+  .green { --c: var(--green-bin); --t: #fff; }
+  .blue { --c: var(--blue); --t: #fff; }
+  .grey { --c: var(--grey); --t: #fff; }
+
+  .toast { position: absolute; left: 50%; top: 10px; z-index: 13; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 16px; background: var(--card); font-weight: 800; font-size: .92rem; line-height: 1.3; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.2); opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(-8px); transition: opacity .2s, transform .2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.good { color: var(--good); }
+  .toast.bad { color: var(--bad); }
+  .banner { position: absolute; left: 50%; top: 84px; z-index: 12; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 2.3rem; line-height: 1.05; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.28); text-align: center; white-space: nowrap; max-width: 96%; opacity: 0; transform: translate(-50%, 0); }
+  .banner small { display: block; font-size: 1.05rem; color: #fff6b8; }
+  .banner.go { animation: banner 2s ease both; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+  .float { position: absolute; z-index: 9; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.3); animation: floatUp 1.1s ease-out forwards; }
+  .next { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 12; border: 0; cursor: pointer; padding: 14px 22px; border-radius: 18px; background: var(--good); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.3rem; box-shadow: 0 6px 0 rgba(0,0,0,.28); animation: nextPulse 1s ease-in-out infinite alternate; max-width: calc(100% - 24px); }
+  .next[hidden] { display: none; }
+  .next:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  /* Quyền năng */
+  .powers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 6px; }
+  .pw { position: relative; border: 0; background: var(--card); color: var(--ink); border-radius: 14px; padding: 9px 2px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: .8rem; box-shadow: 0 4px 0 rgba(0,0,0,.2); min-width: 0; transition: transform .1s; }
+  .pw svg { width: 26px; height: 26px; }
+  .pw .n { position: absolute; top: -8px; right: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: #fff; font-style: normal; display: grid; place-items: center; font-size: .78rem; padding: 0 5px; }
+  .pw[disabled] { opacity: .5; cursor: default; }
+  .pw.passive[disabled] { opacity: .85; cursor: help; outline: 2px dashed #9dbba8; outline-offset: -3px; }
+  .pw.passive[disabled].zero { opacity: .5; }
+  .pw:not([disabled]):hover { transform: translateY(-2px); }
+  .pw:not([disabled]):active { transform: translateY(2px); }
+  .pw.on { outline: 3px solid var(--amber); }
+  .pw:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* Màn phủ */
+  .overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgba(10,70,36,.78); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .overlay.soft { background: rgba(10,70,36,.5); }
+  .overlay[hidden] { display: none; }
+  .panel { width: 100%; max-width: 440px; margin: auto; background: var(--card); border-radius: 20px; padding: 18px; box-shadow: 0 8px 0 rgba(0,0,0,.22); animation: panelIn .35s cubic-bezier(.3,1.4,.5,1); text-align: left; }
+  .panel.wide { max-width: 520px; }
+  .panel.danger { border-top: 8px solid var(--bad); }
+  .panel.center { text-align: center; }
+  .panel h2 { font-family: var(--display); margin: 0 0 6px; font-size: 1.7rem; line-height: 1.05; }
+  .panel p { margin: 0 0 10px; line-height: 1.45; }
+  .rules { margin: 0 0 12px; padding-left: 1.1em; line-height: 1.5; font-size: .92rem; }
+  .lbl { margin: 0 0 6px; font-weight: 800; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 0 12px; }
+  .seg button { border: 2px solid #b9dcc4; background: #fff; border-radius: 12px; padding: 8px 4px; font-weight: 800; cursor: pointer; line-height: 1.2; }
+  .seg button small { display: block; font-weight: 700; font-size: .7rem; color: var(--muted); }
+  .seg button[aria-checked="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+  .seg button[aria-checked="true"] small { color: #e1f7e8; }
+  .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .go { display: block; width: 100%; border: 0; cursor: pointer; padding: 12px; border-radius: 14px; background: var(--good); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.2rem; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+  .go:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .go[disabled] { opacity: .5; cursor: default; }
+  .go.ghost { background: #fff; color: var(--ink); border: 2px solid #b9dcc4; box-shadow: 0 4px 0 rgba(0,0,0,.12); margin-top: 10px; font-size: 1.05rem; padding: 9px; }
+  .go.warn { background: var(--bad); }
+  .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .small { font-size: .85rem; color: var(--muted); text-align: center; margin: 8px 0 0 !important; }
+  .big-ico { width: 96px; height: 96px; margin: 4px auto 10px; border-radius: 50%; background: #ffe3d6; color: #a63c10; display: grid; place-items: center; box-shadow: inset 0 0 0 4px #fff, 0 4px 0 rgba(0,0,0,.14); }
+  .big-ico svg { width: 56px; height: 56px; }
+  .big-ico.spinning svg { animation: reelPop .14s linear infinite; }
+  .big-ico.land { animation: bump .5s; }
+  .dur { display: inline-block; font-weight: 800; font-size: .8rem; background: #fff0d8; color: #7a2e10; border-radius: 999px; padding: 3px 12px; margin: 0 0 12px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0 0 12px; }
+  .reward { display: flex; align-items: center; justify-content: center; gap: 10px; background: #e4f3e6; border-radius: 14px; padding: 10px; font-weight: 800; margin: 0 0 14px; }
+  .reward svg { width: 30px; height: 30px; }
+  .stars { display: flex; justify-content: center; gap: 8px; margin: 6px 0 4px; }
+  .star { width: 52px; height: 52px; }
+  .star path { fill: #d5e4d9; stroke: #a9c3b2; stroke-width: 1.5; stroke-linejoin: round; }
+  .star.on path { fill: #ffd23f; stroke: #c99700; }
+  .star.on { animation: starPop .6s cubic-bezier(.3,1.8,.5,1) both; animation-delay: var(--sd, 0s); }
+  .result { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 6px; }
+  .result div { background: #e4f3e6; border-radius: 12px; padding: 8px 2px; text-align: center; }
+  .result b { display: block; font-family: var(--display); font-size: 1.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .result span { font-size: .62rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+  /* Cột bên */
+  .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card-box { background: var(--card); border-radius: 18px; padding: 14px; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
+  .card-box h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; line-height: 1.1; }
+  .pwlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pwlist li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; font-size: .86rem; line-height: 1.35; }
+  .pwlist svg { width: 24px; height: 24px; color: var(--ink); }
+  .pwlist.bad svg { color: #a63c10; }
+  .guide { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .guide li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; }
+  .guide i { width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .guide small { display: block; font-weight: 700; color: var(--muted); }
+  .guide p { margin: 2px 0 0; font-size: .8rem; line-height: 1.35; color: #2f4a3a; }
+  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mini div { background: #e4f3e6; border-radius: 10px; padding: 6px 2px; text-align: center; min-width: 0; }
+  .mini b { display: block; font-family: var(--display); font-size: 1.3rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .mini span { font-size: .6rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .fact p { margin: 0; line-height: 1.45; }
+  .fact.swap p { animation: fadeIn .5s; }
+
+  /* Trạm toán */
+  .mq-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mq-tag { font-family: var(--display); font-weight: 700; background: var(--ink); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: .95rem; }
+  .mq-topic { font-weight: 800; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .panel .mq-text { font-size: 1.05rem; font-weight: 700; line-height: 1.5; margin: 0 0 8px; }
+  .mq-fig { display: flex; justify-content: center; margin: 0 0 10px; }
+  .mq-fig:empty { display: none; }
+  .fig { width: min(100%, 300px); height: auto; display: block; background: #fff; border-radius: 14px; }
+  .mq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .mq-opt { display: flex; align-items: center; gap: 8px; text-align: left; border: 2px solid #b9dcc4; background: #fff; border-radius: 14px; padding: 9px 10px; font-weight: 800; cursor: pointer; min-width: 0; box-shadow: 0 3px 0 rgba(0,0,0,.1); transition: transform .1s, border-color .1s; }
+  .mq-opt:not([disabled]):hover { transform: translateY(-2px); border-color: var(--good); }
+  .mq-opt:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .mq-opt i { font-style: normal; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e4f3e6; display: grid; place-items: center; font-family: var(--display); font-size: .85rem; }
+  .mq-opt span { min-width: 0; overflow-wrap: anywhere; }
+  .mq-opt.dim { opacity: .35; }
+  .mq-opt.right { background: #d9f5df; border-color: var(--good); animation: bump .4s; }
+  .mq-opt.wrong { background: #fde2dd; border-color: var(--bad); animation: shake .4s; }
+  .mq-opt[disabled] { cursor: default; }
+  .mq-res { border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; line-height: 1.5; font-size: .92rem; }
+  .mq-res[hidden] { display: none; }
+  .mq-res.ok { background: #e1f6e6; }
+  .mq-res.no { background: #fdebe7; }
+  .mq-res b.t { display: block; font-family: var(--display); font-size: 1.2rem; }
+  .dot.mth { border-radius: 4px; }
+  .reward { flex-direction: column; gap: 6px; }
+  .rw { display: flex; align-items: center; gap: 10px; }
+  .nt-h { font-weight: 800; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 0 4px !important; }
+  .nt-list { margin: 0; padding-left: 1.1em; line-height: 1.55; font-size: .88rem; }
+  .nt-tab { border-collapse: collapse; width: 100%; font-size: .85rem; margin-top: 4px; }
+  .nt-tab th, .nt-tab td { border: 1px solid #cfe0d3; padding: 4px 6px; text-align: center; }
+  .nt-tab th { background: #e4f3e6; }
+  #ovNotes { z-index: 40; }
+  #ovNotes .panel { max-height: 100%; overflow: auto; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes drift { from { left: -160px; } to { left: 110%; } }
+  @keyframes wheelSpin { to { transform: rotate(360deg); } }
+  @keyframes truckBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes pileWobble { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) scale(1.03); } }
+  @keyframes cardIn { from { transform: translateY(80px) scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes cardWrong { 0%, 100% { transform: translateX(0); } 12% { transform: translateX(-9px) rotate(-4deg); box-shadow: 0 0 0 4px var(--bad); } 28% { transform: translateX(9px) rotate(4deg); } 44% { transform: translateX(-6px) rotate(-3deg); } 60% { transform: translateX(0); box-shadow: 0 0 0 4px var(--bad); } }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.12, .92); } 70% { transform: scale(.97, 1.05); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  @keyframes stageShake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(3px, -1px); } }
+  @keyframes revealPulse { from { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 12px 2px rgba(255,255,255,.4); } to { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 0 8px var(--good), 0 0 26px 8px rgba(255,255,255,.7); } }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -14px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -64px) scale(1); } }
+  @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -40px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 25% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 12px) scale(1); } }
+  @keyframes nextPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes heartLose { 0% { transform: scale(1); } 25% { transform: scale(1.5) rotate(-12deg); } 50% { transform: scale(.8) rotate(10deg); } 100% { transform: scale(1); } }
+  @keyframes reelPop { 0% { transform: scale(.85) rotate(-8deg); } 50% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(.85) rotate(-8deg); } }
+  @keyframes starPop { 0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+
+  @media (max-width: 560px) {
+    :root { --cw: 92px; --tw: 150px; --pw: 74px; }
+    h1 { font-size: 1.5rem; }
+    .tag { font-size: .78rem; }
+    .bins { gap: 8px; padding: 22px 8px 10px; }
+    .bin .body { min-height: 100px; padding: 14px 4px 8px; }
+    .bin b { font-size: .9rem; }
+    .bin small { font-size: .66rem; }
+    .banner { font-size: 1.8rem; }
+    .tray { gap: 8px; top: 60px; }
+    .pw { font-size: .66rem; }
+    .powers { gap: 8px; }
+    .hearts .heart { width: 22px; height: 22px; }
+    .result { grid-template-columns: repeat(2, 1fr); }
+    .mq-opts { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sun::before, .cloud, .truck.moving, .truck.moving .wheel, .pile.open .pile-in, .next, .card.spin .art svg, .big-ico.spinning svg { animation: none; }
+    .card-in, .panel, .banner.go, .star.on, .fxc { animation-duration: .01s; }
+    .lid, .bin { transition: none; }
+  }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 19.5h5M10.5 22h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-x2" viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor" font-family="Baloo 2, Nunito, sans-serif">×2</text></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cleanse" viewBox="0 0 24 24"><path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 3v4M16 5h4M19 15v4M17 17h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-eyeoff" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="e-shuffle" viewBox="0 0 24 24"><path d="M3 7h4c4 0 5 10 9 10h3M3 17h4c1.2 0 2.2-1 3-2.4M13.5 9.2C14.4 8 15.4 7 17 7h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 4l3 3-3 3M17 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-blank" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 6h16M10 4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="12" y="17.5" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor" font-family="Baloo 2, Nunito, sans-serif">?</text></symbol>
+    <symbol id="e-jitter" viewBox="0 0 24 24"><path d="M2 12l3-5 3 10 3-10 3 10 3-10 3 5h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-tiny" viewBox="0 0 24 24"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-half" viewBox="0 0 24 24"><text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" font-family="Baloo 2, Nunito, sans-serif">½</text></symbol>
+    <symbol id="e-strict" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6M10 7v4M10 13v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-pile" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="e-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="Baloo 2, Nunito, sans-serif">-5</text></symbol>
+    <symbol id="e-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-storm" viewBox="0 0 24 24"><path d="M7 16a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12l-3 5h4l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-wave" viewBox="0 0 24 24"><path d="M2 9c2.5-3 4.5 3 7 0s4.5 3 7 0 4 1 6 0M2 15c2.5-3 4.5 3 7 0s4.5 3 7 0 4 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="e-crowd" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M14.5 14.4c.8-.3 1.6-.4 2.5-.4 2.5 0 4.5 1.6 4.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="e-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-compress" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="e-book" viewBox="0 0 24 24"><path d="M5 4h13a1 1 0 0 1 1 1v12H7a2 2 0 0 0-2 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 19a2 2 0 0 0 2 2h12v-4M9 8h6M9 11h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="e-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect x="3" y="10" width="17" height="12" rx="2.5" fill="#2e8b57"/><rect x="5" y="12" width="4.5" height="8" fill="#fff" opacity=".85"/><rect x="10.5" y="12" width="4.5" height="8" fill="#1f6fc2"/><path d="M20 13h5l4 5v4h-9z" fill="#f59e0b"/><circle cx="9" cy="24" r="3" fill="#2b343c"/><circle cx="24" cy="24" r="3" fill="#2b343c"/></svg>
+      </div>
+      <div>
+        <h1>Phân loại rác</h1>
+        <p class="tag">Lái xe rác, phân loại rác và giải toán tam giác vuông</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="game" id="game">
+      <div class="hud" id="hud">
+        <div class="grp">
+          <div><span class="lab">Vòng</span><b class="num" id="rdNum">1/5</b></div>
+          <div class="dots" id="dots" role="img" aria-label="Tiến độ vòng"></div>
+        </div>
+        <div class="grp"><div><span class="lab">Điểm</span><b class="num" id="score">0</b></div></div>
+        <div class="grp"><div><span class="lab">Tim</span><div class="hearts" id="hearts" role="img" aria-label="Số tim còn lại"></div></div></div>
+        <div class="spacer"></div>
+        <div class="tools">
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true"></button>
+          <button class="icon-btn" id="notesBtn" type="button" aria-label="Mở sổ tay công thức"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#e-book"/></svg></button>
+          <button class="icon-btn" id="fullBtn" type="button" aria-label="Bật toàn màn hình (phím F)"></button>
+          <button class="icon-btn" id="menuBtn" type="button" aria-label="Chơi lại từ đầu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#e-restart"/></svg></button>
+        </div>
+      </div>
+      <div class="fxbar" id="fxbar" aria-live="polite"></div>
+
+      <div class="stage" id="stage" aria-label="Khu vực chơi">
+        <div class="scene" id="scene">
+          <div class="sun" aria-hidden="true"></div>
+          <div class="cloud" style="--d:50s;--dl:-10s;top:40px" aria-hidden="true"></div>
+          <div class="cloud" style="--d:70s;--dl:-40s;top:92px;transform:scale(.75)" aria-hidden="true"></div>
+          <svg id="sceneSvg" aria-hidden="true">
+            <defs>
+              <pattern id="pHills" width="520" height="140" patternUnits="userSpaceOnUse"><path d="M0 140V80Q70 30 150 70T300 60T430 40T520 80V140z" fill="#8ddcab"/><path d="M0 140V104Q90 64 180 98T350 90T520 100V140z" fill="#6ccb94"/></pattern>
+              <pattern id="pTown" width="460" height="86" patternUnits="userSpaceOnUse">
+                <rect x="20" y="40" width="58" height="46" fill="#fff3df"/><polygon points="14,40 49,14 84,40" fill="#e5714f"/><rect x="42" y="62" width="14" height="24" fill="#8a5a3a"/><rect x="26" y="50" width="10" height="10" fill="#bfe6ff"/><rect x="62" y="50" width="10" height="10" fill="#bfe6ff"/>
+                <rect x="130" y="58" width="6" height="28" fill="#7a4a24"/><circle cx="133" cy="46" r="20" fill="#3bad66"/>
+                <rect x="190" y="34" width="70" height="52" fill="#dfeeff"/><polygon points="184,34 225,8 266,34" fill="#5b7fd6"/><rect x="216" y="60" width="16" height="26" fill="#6b4a3a"/><rect x="198" y="44" width="12" height="12" fill="#fff6b8"/><rect x="240" y="44" width="12" height="12" fill="#fff6b8"/>
+                <rect x="302" y="58" width="6" height="28" fill="#7a4a24"/><circle cx="305" cy="46" r="18" fill="#2f9a58"/>
+                <rect x="340" y="46" width="80" height="40" fill="#ffe9a8"/><rect x="336" y="38" width="88" height="12" fill="#e5484d"/><rect x="356" y="62" width="18" height="24" fill="#8a5a3a"/><rect x="384" y="58" width="26" height="16" fill="#bfe6ff"/>
+                <rect x="440" y="60" width="6" height="26" fill="#7a4a24"/><circle cx="443" cy="50" r="16" fill="#43b66f"/>
+              </pattern>
+              <pattern id="pDash" width="90" height="8" patternUnits="userSpaceOnUse"><rect x="10" y="1" width="46" height="6" rx="3" fill="#f6f1c8"/></pattern>
+            </defs>
+            <rect id="rHills" fill="url(#pHills)"/>
+            <rect id="rTown" fill="url(#pTown)"/>
+            <rect id="rGrass" fill="#5bc47e"/>
+            <rect id="rCurb" fill="#dfe6e1"/>
+            <rect id="rRoad" fill="#4b5663"/>
+            <rect id="rDash" fill="url(#pDash)"/>
+          </svg>
+
+          <div class="pile" id="pile" hidden>
+            <div class="pile-in" id="pileIn">
+              <svg viewBox="0 0 100 80" aria-hidden="true">
+                <path d="M8 74c-6-20 4-40 20-42 6-8 14-8 20 0 16 2 26 20 20 42z" fill="#3d4f44" stroke="#223027" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M34 34l4-8 4 8" fill="none" stroke="#223027" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 76c-4-14 2-26 14-28 4-5 10-5 14 0 12 2 18 14 14 28z" fill="#6b7d8c" stroke="#3f4e5a" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="2" y="66" width="14" height="10" rx="3" fill="#d9503f" stroke="#7a2a20" stroke-width="2"/>
+                <rect x="84" y="68" width="12" height="8" rx="2" fill="#f6d54a" stroke="#a57d00" stroke-width="2"/>
+                <g class="q"><circle cx="48" cy="14" r="12" fill="#ffd23f" stroke="#a37f1c" stroke-width="2.5"/><text x="48" y="20" text-anchor="middle" font-size="16" font-weight="800" fill="#5a3f00" font-family="Baloo 2, Nunito, sans-serif">?</text></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="truck" id="truck" aria-hidden="true">
+            <svg viewBox="0 0 200 100">
+              <ellipse cx="100" cy="95" rx="90" ry="5" fill="rgba(0,0,0,.22)"/>
+              <path d="M2 24h12v44H2z" fill="#38424b"/>
+              <rect x="8" y="12" width="124" height="58" rx="8" fill="#eef3f6" stroke="#1f2a33" stroke-width="3"/>
+              <rect x="16" y="22" width="36" height="40" rx="4" fill="#2e8b57"/>
+              <rect x="56" y="22" width="36" height="40" rx="4" fill="#1f6fc2"/>
+              <rect x="96" y="22" width="30" height="40" rx="4" fill="#5b6670"/>
+              <path d="M24 34c4-6 12-6 16 0-4 8-12 8-16 0z" fill="#fff" opacity=".85"/>
+              <path d="M66 52V32h14v20z" fill="#fff" opacity=".85"/>
+              <circle cx="111" cy="42" r="7" fill="#fff" opacity=".85"/>
+              <rect x="6" y="70" width="188" height="10" fill="#2b343c"/>
+              <path d="M132 28h26c4 0 7 2 9 5l16 22c2 3 4 5 4 9v8h-55z" fill="#f59e0b" stroke="#1f2a33" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M140 35h17l12 19h-29z" fill="#bfe6ff" stroke="#1f2a33" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="186" y="62" width="10" height="9" rx="2" fill="#444"/>
+              <circle cx="191" cy="58" r="3" fill="#fff6b8"/>
+              <rect x="128" y="14" width="6" height="22" rx="2" fill="#38424b"/>
+              <g class="wheel"><circle cx="40" cy="82" r="13" fill="#1f2a33"/><circle cx="40" cy="82" r="6" fill="#aab4bd"/><path d="M40 76v12M34 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+              <g class="wheel"><circle cx="100" cy="82" r="13" fill="#1f2a33"/><circle cx="100" cy="82" r="6" fill="#aab4bd"/><path d="M100 76v12M94 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+              <g class="wheel"><circle cx="162" cy="82" r="13" fill="#1f2a33"/><circle cx="162" cy="82" r="6" fill="#aab4bd"/><path d="M162 76v12M156 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bins" id="bins">
+          <button class="bin green" type="button" data-bin="organic"><span class="lid"></span><span class="body"><span class="key">1</span><span class="bico"></span><b>Rác hữu cơ</b><small>Thức ăn thừa, rau củ, lá cây</small></span></button>
+          <button class="bin blue" type="button" data-bin="recycle"><span class="lid"></span><span class="body"><span class="key">2</span><span class="bico"></span><b>Rác tái chế</b><small>Nhựa, kim loại, thủy tinh</small></span></button>
+          <button class="bin grey" type="button" data-bin="inorganic"><span class="lid"></span><span class="body"><span class="key">3</span><span class="bico"></span><b>Rác vô cơ</b><small>Không tái chế, khó phân hủy</small></span></button>
+        </div>
+
+        <div class="tray" id="tray"></div>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="banner" id="banner" aria-hidden="true"></div>
+        <button class="next" id="nextBtn" type="button" hidden>Tiếp tục</button>
+
+        <div class="overlay" id="ovSetup">
+          <div class="panel wide">
+            <h2>Xe rác phân loại</h2>
+            <p>Lái xe rác đi khắp phố và phân loại rác. Không tính giờ, bạn có thể chơi một mình hoặc cả nhóm cùng bàn bạc trên một màn hình.</p>
+            <ul class="rules">
+              <li>Xe dừng trước đống rác. Chọn đúng thùng được 10 điểm, chọn sai mất 1 tim.</li>
+              <li>Mỗi đống rác phân loại sạch lỗi sẽ kéo theo một hiệu ứng bất lợi ngẫu nhiên.</li>
+              <li>Cuối mỗi vòng có một trạm toán về tỉ số lượng giác và tam giác vuông, rồi đến một sự kiện kèm hiệu ứng bất lợi. Hết tim là thua.</li>
+              <li>Sai câu toán mất 1 tim nhưng không làm bạn thua. Cần nhớ công thức thì mở Sổ tay.</li>
+              <li>Quyền năng giúp gợi ý, bỏ qua, nhân đôi điểm, giải trừ hoặc chặn bằng khiên. Ở câu toán, Gợi ý loại 2 đáp án sai.</li>
+            </ul>
+            <p class="lbl">Độ khó</p>
+            <div class="seg" id="segD" role="radiogroup" aria-label="Độ khó"></div>
+            <button class="go" id="startBtn" type="button">Xuất phát!</button>
+            <button class="go ghost" id="startFullBtn" type="button">Chơi toàn màn hình</button>
+          </div>
+        </div>
+
+        <div class="overlay soft" id="ovCurse" hidden>
+          <div class="panel danger center">
+            <h2>Hiệu ứng bất lợi!</h2>
+            <div class="big-ico" id="curseIco"></div>
+            <p><b id="curseName">...</b></p>
+            <p id="curseDesc" style="min-height:2.9em"></p>
+            <span class="dur" id="curseDur" hidden></span>
+            <button class="go warn" id="acceptBtn" type="button" disabled>Chấp nhận, đi tiếp</button>
+            <button class="go ghost" id="shieldBtn" type="button" disabled>Dùng Khiên chặn lại</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovMath" hidden>
+          <div class="panel wide">
+            <div class="mq-head"><span class="mq-tag" id="mqTag">Trạm toán</span><span class="mq-topic" id="mqTopic"></span></div>
+            <p class="mq-text" id="mqText"></p>
+            <div class="mq-fig" id="mqFig"></div>
+            <div class="mq-opts" id="mqOpts"></div>
+            <div class="mq-res" id="mqRes" hidden></div>
+            <button class="go" id="mqNext" type="button" hidden>Tiếp tục</button>
+            <p class="small">Phím 1 đến 4 để chọn đáp án. Gợi ý loại 2 đáp án sai, Bỏ qua đổi câu khác, Nhân đôi tăng gấp đôi điểm.</p>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovNotes" hidden>
+          <div class="panel wide">
+            <h2>Sổ tay công thức</h2>
+            <div id="notesBody"></div>
+            <button class="go" id="notesClose" type="button" style="margin-top:12px">Đóng sổ tay</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovRound" hidden>
+          <div class="panel center">
+            <h2 id="roundTitle">Hoàn thành vòng!</h2>
+            <p id="roundBonus"></p>
+            <div class="reward" id="roundReward"></div>
+            <button class="go" id="roundBtn" type="button">Tiếp tục</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovEvent" hidden>
+          <div class="panel danger center">
+            <p class="lbl">Sự kiện cuối vòng</p>
+            <div class="big-ico" id="evIco"></div>
+            <h2 id="evName"></h2>
+            <p id="evDesc"></p>
+            <div class="chips" id="evChips"></div>
+            <button class="go warn" id="evAccept" type="button">Chấp nhận, vào vòng mới</button>
+            <button class="go ghost" id="evShield" type="button">Dùng Khiên chặn sự kiện</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovConfirm" hidden>
+          <div class="panel center">
+            <h2>Chơi lại từ đầu?</h2>
+            <p>Ván hiện tại sẽ bị bỏ và điểm sẽ mất.</p>
+            <button class="go warn" id="yesBtn" type="button">Đồng ý, về màn hình chính</button>
+            <button class="go ghost" id="noBtn" type="button">Quay lại ván chơi</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovEnd" hidden>
+          <div class="panel wide center">
+            <h2 id="endTitle">Kết thúc!</h2>
+            <p id="endSub" style="margin:0"></p>
+            <div class="stars" id="stars" aria-hidden="true">
+              <svg class="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 16.8 6 20.1l1.3-6.6L2.4 8.9l6.7-.8z"/></svg>
+              <svg class="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 16.8 6 20.1l1.3-6.6L2.4 8.9l6.7-.8z"/></svg>
+              <svg class="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 16.8 6 20.1l1.3-6.6L2.4 8.9l6.7-.8z"/></svg>
+            </div>
+            <div class="result">
+              <div><b id="endScore">0</b><span>Điểm</span></div>
+              <div><b id="endOk">0</b><span>Đúng</span></div>
+              <div><b id="endHearts">0</b><span>Tim còn</span></div>
+              <div><b id="endMath">0/0</b><span>Toán đúng</span></div>
+            </div>
+            <button class="go" id="againBtn" type="button" style="margin-top:12px">Chơi lại</button>
+            <button class="go ghost" id="homeBtn" type="button">Về màn hình chính</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="powers" id="powers"></div>
+    </section>
+
+    <aside class="side">
+      <div class="card-box">
+        <h2>Quyền năng của bạn</h2>
+        <ul class="pwlist" id="pwlist"></ul>
+      </div>
+      <div class="card-box">
+        <h2>Hiệu ứng bất lợi</h2>
+        <ul class="pwlist bad" id="fxlist"></ul>
+      </div>
+      <div class="card-box">
+        <h2>Ván này</h2>
+        <div class="mini">
+          <div><b id="sOk">0</b><span>Đúng</span></div>
+          <div><b id="sBad">0</b><span>Sai</span></div>
+          <div><b id="sAcc">–</b><span>Chính xác</span></div>
+          <div><b id="sMath">0/0</b><span>Toán</span></div>
+        </div>
+      </div>
+      <div class="card-box">
+        <h2>Bảng phân loại</h2>
+        <ul class="guide" id="guide"></ul>
+      </div>
+      <div class="card-box"><h2>Sổ tay công thức</h2><div id="notesSide"></div></div>
+      <div class="card-box fact" id="factCard">
+        <h2>Bạn có biết?</h2>
+        <p id="fact"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var BIN_KEYS = ['organic', 'recycle', 'inorganic'];
+  var BIN = {
+    organic:   { title: 'Rác hữu cơ', note: 'Thức ăn thừa, rau củ, lá cây', color: '#2e8b57', icon: 'Lõi táo' },
+    recycle:   { title: 'Rác tái chế', note: 'Nhựa, kim loại, thủy tinh, bìa giấy', color: '#1f6fc2', icon: 'Chai nước nhựa' },
+    inorganic: { title: 'Rác vô cơ', note: 'Không tái chế, khó phân hủy', color: '#5b6670', icon: 'Túi nilon bẩn' }
+  };
+  var S = 'stroke-linejoin="round" stroke-linecap="round"';
+  var ITEMS = [
+    /* Hữu cơ */
+    { name: 'Vỏ chuối', bin: 'organic', mat: 'vỏ quả', svg:
+      '<path d="M10 22c14 2 30 8 42 24l-4 6c-8-8-20-10-34-8z" fill="#f6d54a" stroke="#a57d00" stroke-width="2.5" ' + S + '/><path d="M10 22c-2 6 0 12 6 14M22 34l6 10M34 34l6 8" stroke="#a57d00" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="26" cy="30" r="1.8" fill="#6d4f00"/><circle cx="40" cy="40" r="1.8" fill="#6d4f00"/>' },
+    { name: 'Lõi táo', bin: 'organic', mat: 'phần thừa của trái cây', svg:
+      '<path d="M18 14c4-6 24-6 28 0 3 6-4 12-6 18 2 6 9 12 6 18-4 6-24 6-28 0-3-6 4-12 6-18-2-6-9-12-6-18z" fill="#e9f5c8" stroke="#6a8f1a" stroke-width="2.5" ' + S + '/><ellipse cx="32" cy="32" rx="3" ry="5" fill="#6b4a1a"/><path d="M32 12V5" stroke="#6b4a1a" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Vỏ trứng', bin: 'organic', mat: 'vỏ trứng', svg:
+      '<path d="M14 34C14 20 22 10 32 10s18 10 18 24l-6-5-6 6-6-6-6 6-6-6z" fill="#fff4e2" stroke="#b08a58" stroke-width="2.5" ' + S + '/><path d="M18 44l5 4 5-5 4 5 4-5 5 5 5-4c0 8-6 14-14 14s-14-6-14-14z" fill="#fbe9cf" stroke="#b08a58" stroke-width="2.5" ' + S + '/>' },
+    { name: 'Xương cá', bin: 'organic', mat: 'thức ăn thừa', svg:
+      '<path d="M8 32h40" stroke="#8c97a3" stroke-width="3" stroke-linecap="round"/><path d="M16 32 20 20M24 32 28 18M32 32 36 18M40 32 44 21M16 32 20 44M24 32 28 46M32 32 36 46M40 32 44 43M8 32 3 24M8 32 3 40" stroke="#8c97a3" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="54" cy="32" r="7" fill="#e6ebf0" stroke="#8c97a3" stroke-width="2.5"/><circle cx="56" cy="30" r="1.6" fill="#6b7480"/>' },
+    { name: 'Cơm thừa', bin: 'organic', mat: 'thức ăn thừa', svg:
+      '<path d="M12 32c2-14 10-20 20-20s18 6 20 20z" fill="#fffdf5" stroke="#c9c2a8" stroke-width="2.5" ' + S + '/><ellipse cx="26" cy="22" rx="3" ry="1.6" fill="#e8e2c8" transform="rotate(-20 26 22)"/><ellipse cx="38" cy="19" rx="3" ry="1.6" fill="#e8e2c8" transform="rotate(15 38 19)"/><path d="M8 32h48c0 14-9 24-24 24S8 46 8 32z" fill="#e9c27a" stroke="#8a5a26" stroke-width="2.5" ' + S + '/>' },
+    { name: 'Cà rốt hỏng', bin: 'organic', mat: 'rau củ', svg:
+      '<path d="M22 18c8-4 18 0 20 8l-8 30c-1 4-6 4-8 0L16 26c-1-3 2-6 6-8z" fill="#f58a2d" stroke="#a24a0a" stroke-width="2.5" ' + S + '/><path d="M30 18c-4-6-2-12 2-14 2 4 2 9 0 14M30 18c-7-3-12-8-12-12 5 0 10 4 12 10M32 18c5-5 10-6 14-4-2 5-8 7-14 6" fill="#3fae5a" stroke="#1f7a3a" stroke-width="2" ' + S + '/><path d="M22 28h10M24 38h8M26 47h5" stroke="#c9631a" stroke-width="2" stroke-linecap="round"/>' },
+    { name: 'Lá cây khô', bin: 'organic', mat: 'lá cây', svg:
+      '<path d="M10 54C8 28 24 10 54 10c0 26-14 44-44 44z" fill="#d9a441" stroke="#8a5a10" stroke-width="2.5" ' + S + '/><path d="M10 54 44 20M26 38l-2-10M34 30l-1-9M26 38l10 2M34 30l9 2" stroke="#8a5a10" stroke-width="2" stroke-linecap="round" fill="none"/>' },
+    { name: 'Vỏ cam', bin: 'organic', mat: 'vỏ quả', svg:
+      '<path d="M10 40c0-16 12-26 26-26 10 0 18 6 18 14-8-4-16-4-24 2-6 4-10 12-10 18-6-2-10-4-10-8z" fill="#ff9f2e" stroke="#b25a00" stroke-width="2.5" ' + S + '/><path d="M16 42c0-12 8-20 18-22" stroke="#ffe0b0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="40" cy="22" r="1.6" fill="#b25a00"/><circle cx="30" cy="28" r="1.6" fill="#b25a00"/><circle cx="46" cy="30" r="1.6" fill="#b25a00"/>' },
+    /* Tái chế */
+    { name: 'Chai nước nhựa', bin: 'recycle', mat: 'nhựa PET', svg:
+      '<path d="M26 8h12v8l6 9v31a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V25l6-9z" fill="#a8dcf5" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="25" y="3" width="14" height="7" rx="2" fill="#2a6f97"/><rect x="20" y="30" width="24" height="14" fill="#fff" opacity=".75"/>' },
+    { name: 'Hộp sữa giấy', bin: 'recycle', mat: 'giấy và màng bọc', svg:
+      '<path d="M14 22 32 8l18 14v36H14z" fill="#fff" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="14" y="34" width="36" height="12" fill="#2f8fd8"/><path d="M14 22h36" stroke="#2a6f97" stroke-width="2.5"/>' },
+    { name: 'Lon nước ngọt', bin: 'recycle', mat: 'kim loại nhôm', svg:
+      '<rect x="18" y="10" width="28" height="46" rx="5" fill="#dfe3e8" stroke="#6b7480" stroke-width="2.5"/><rect x="18" y="26" width="28" height="14" fill="#d9503f"/><ellipse cx="32" cy="10" rx="14" ry="3.5" fill="#f1f3f5" stroke="#6b7480" stroke-width="2.5"/>' },
+    { name: 'Hộp nhựa đựng thức ăn', bin: 'recycle', mat: 'nhựa cứng', svg:
+      '<path d="M8 26h48l-5 28a4 4 0 0 1-4 3H17a4 4 0 0 1-4-3z" fill="#d7efe0" stroke="#2f7a52" stroke-width="2.5" ' + S + '/><rect x="6" y="18" width="52" height="9" rx="3" fill="#8fd1ac" stroke="#2f7a52" stroke-width="2.5"/>' },
+    { name: 'Hộp carton', bin: 'recycle', mat: 'bìa giấy cứng', svg:
+      '<path d="M8 20 32 10l24 10v28L32 58 8 48z" fill="#d9a66a" stroke="#8a5a26" stroke-width="2.5" ' + S + '/><path d="M8 20l24 10 24-10M32 30v28" stroke="#8a5a26" stroke-width="2.5" fill="none"/><path d="M26 14l12 5v9l-12-5z" fill="#f1d9b5" opacity=".9"/>' },
+    { name: 'Chai dầu gội', bin: 'recycle', mat: 'nhựa cứng', svg:
+      '<rect x="22" y="22" width="20" height="36" rx="6" fill="#c9a7f0" stroke="#6a3fa0" stroke-width="2.5"/><rect x="28" y="12" width="8" height="10" fill="#6a3fa0"/><rect x="25" y="5" width="14" height="8" rx="2" fill="#6a3fa0"/><rect x="25" y="32" width="14" height="12" rx="3" fill="#fff" opacity=".85"/>' },
+    { name: 'Hộp bánh quy', bin: 'recycle', mat: 'kim loại', svg:
+      '<rect x="8" y="24" width="48" height="32" rx="4" fill="#e8b04a" stroke="#8a5a10" stroke-width="2.5"/><rect x="6" y="14" width="52" height="12" rx="3" fill="#f3c969" stroke="#8a5a10" stroke-width="2.5"/><circle cx="32" cy="40" r="8" fill="#fff4d6" stroke="#8a5a10" stroke-width="2"/><path d="M28 40h8M32 36v8" stroke="#8a5a10" stroke-width="2" stroke-linecap="round"/>' },
+    { name: 'Hộp sữa chua', bin: 'recycle', mat: 'nhựa', svg:
+      '<path d="M14 20h36l-4 34a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z" fill="#fff" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="12" y="12" width="40" height="9" rx="3" fill="#c9d3dc" stroke="#2a6f97" stroke-width="2.5"/><path d="M19 32h26l-1 14H20z" fill="#ff8fb3"/>' },
+    { name: 'Chai thủy tinh', bin: 'recycle', mat: 'thủy tinh', svg:
+      '<path d="M27 8h10v12c0 4 8 8 8 16v20a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V36c0-8 8-12 8-16z" fill="#7fcf9a" stroke="#2f7a52" stroke-width="2.5" ' + S + '/><rect x="26" y="3" width="12" height="6" rx="2" fill="#2f7a52"/><rect x="21" y="34" width="22" height="14" fill="#e9f8ee" opacity=".8"/><path d="M24 38v12" stroke="#fff" stroke-width="2.5" opacity=".7" stroke-linecap="round"/>' },
+    /* Vô cơ */
+    { name: 'Vỏ kẹo', bin: 'inorganic', mat: 'màng nhựa mỏng', svg:
+      '<path d="M4 20 18 30 4 44z" fill="#ff8fb3" stroke="#c23b6c" stroke-width="2.5" ' + S + '/><path d="M60 20 46 30l14 14z" fill="#ff8fb3" stroke="#c23b6c" stroke-width="2.5" ' + S + '/><ellipse cx="32" cy="32" rx="18" ry="14" fill="#ffd2e1" stroke="#c23b6c" stroke-width="2.5"/><path d="M22 28c4-4 10-4 14-1M24 38c4 2 9 2 14-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+    { name: 'Túi nilon bẩn', bin: 'inorganic', mat: 'nhựa dính bẩn', svg:
+      '<path d="M20 14c-2-6 4-8 6-4M44 14c2-6-4-8-6-4" fill="none" stroke="#8c97a3" stroke-width="2.5" stroke-linecap="round"/><path d="M16 16h32l6 36a4 4 0 0 1-4 5H14a4 4 0 0 1-4-5z" fill="#eaf1f6" stroke="#8c97a3" stroke-width="2.5" ' + S + '/><path d="M22 32c4 6 8 8 12 6M38 44c-2-4-6-4-8-1" stroke="#a8864a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>' },
+    { name: 'Vỏ bim bim', bin: 'inorganic', mat: 'màng nhựa bạc', svg:
+      '<polygon points="12,10 17,15 22,10 27,15 32,10 37,15 42,10 47,15 52,10 50,20 53,54 11,54 14,20" fill="#ff8a3d" stroke="#9a3f0a" stroke-width="2.5" ' + S + '/><circle cx="32" cy="34" r="10" fill="#ffd84a" stroke="#9a3f0a" stroke-width="2"/><path d="M27 34c2-4 8-4 10 0" stroke="#9a3f0a" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    { name: 'Giấy vụn', bin: 'inorganic', mat: 'giấy vụn nhỏ', svg:
+      '<path d="M12 36 18 18l16-8 16 8 6 18-10 16-18 4-16-10z" fill="#fff" stroke="#8c97a3" stroke-width="2.5" ' + S + '/><path d="M18 18l14 14 18-14M32 32l-8 22M32 32l16 18M12 36l20-4" stroke="#b6bfc9" stroke-width="2" fill="none"/>' },
+    { name: 'Khăn giấy đã dùng', bin: 'inorganic', mat: 'giấy đã dùng, dính bẩn', svg:
+      '<path d="M14 34c-4-12 6-22 16-18 4-6 16-4 18 6 8 2 10 14 2 20-2 8-14 10-20 6-8 2-18-2-16-14z" fill="#fff" stroke="#9aa6b2" stroke-width="2.5" ' + S + '/><path d="M24 28c4 2 6 6 5 11M38 26c-2 4-1 8 3 11" stroke="#c8d0d8" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    { name: 'Vé xe cũ', bin: 'inorganic', mat: 'giấy in nhiệt', svg:
+      '<path d="M8 18h48v10a5 5 0 0 0 0 10v10H8V38a5 5 0 0 0 0-10z" fill="#ffe9a8" stroke="#a37f1c" stroke-width="2.5" ' + S + '/><path d="M42 21v22" stroke="#a37f1c" stroke-width="2" stroke-dasharray="3 3"/><path d="M15 27h18M15 33h12M15 39h16" stroke="#c9a84a" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Giấy gói quà rách', bin: 'inorganic', mat: 'giấy phủ màng bóng', svg:
+      '<path d="M10 10h40l4 8-6 6 6 8-4 8 6 8-4 8H10z" fill="#ff9db1" stroke="#b5405c" stroke-width="2.5" ' + S + '/><circle cx="22" cy="24" r="3" fill="#fff" opacity=".85"/><circle cx="36" cy="34" r="3" fill="#fff" opacity=".85"/><circle cx="22" cy="44" r="3" fill="#fff" opacity=".85"/><circle cx="40" cy="18" r="2.5" fill="#fff" opacity=".85"/>' },
+    { name: 'Hộp xốp', bin: 'inorganic', mat: 'xốp', svg:
+      '<path d="M6 30h52l-5 22a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#f7f7f2" stroke="#b9b9ae" stroke-width="2.5" ' + S + '/><path d="M8 16h48l4 14H4z" fill="#fff" stroke="#b9b9ae" stroke-width="2.5" ' + S + '/><path d="M18 40h28M16 48h30" stroke="#dcdcd2" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Mảnh bát sứ vỡ', bin: 'inorganic', mat: 'gốm sứ', svg:
+      '<path d="M8 42 26 14l10 30z" fill="#fff" stroke="#3f6fb0" stroke-width="2.5" ' + S + '/><path d="M34 52 40 22l18 26z" fill="#fff" stroke="#3f6fb0" stroke-width="2.5" ' + S + '/><path d="M16 36l8-14M42 44l4-14" stroke="#7da4d9" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Bàn chải cũ', bin: 'inorganic', mat: 'nhựa hỗn hợp', svg:
+      '<g transform="rotate(-25 32 32)"><rect x="4" y="28" width="38" height="9" rx="4.5" fill="#7fb6ff" stroke="#2a5fa8" stroke-width="2.5"/><rect x="40" y="25" width="20" height="15" rx="3" fill="#fff" stroke="#2a5fa8" stroke-width="2.5"/><path d="M44 25v-8M49 25v-8M54 25v-8M58 25v-8" stroke="#2a5fa8" stroke-width="2.5" stroke-linecap="round"/></g>' }
+  ];
+
+  var POWERS = [
+    { k: 'hint',    name: 'Gợi ý',    icon: 'i-hint',    desc: 'Hé lộ chất liệu của món đang chọn và loại bớt một thùng sai (món đó còn 5 điểm). Ở câu toán: loại 2 đáp án sai, câu đó còn 10 điểm.' },
+    { k: 'skip',    name: 'Bỏ qua',   icon: 'i-skip',    desc: 'Đổi món rác đang chọn sang món khác, không mất điểm. Ở câu toán: đổi sang câu khác.' },
+    { k: 'x2',      name: 'Nhân đôi', icon: 'i-x2',      desc: 'Điểm của đống rác hiện tại hoặc câu toán đang làm được nhân đôi.' },
+    { k: 'cleanse', name: 'Giải trừ', icon: 'i-cleanse', desc: 'Xóa mọi hiệu ứng bất lợi đang bật.' },
+    { k: 'shield',  name: 'Khiên',    icon: 'i-shield',  desc: 'Chặn một hiệu ứng bất lợi hoặc một sự kiện. Bạn được hỏi trước khi dùng.', passive: true }
+  ];
+  var START_POWERS = { hint: 2, skip: 1, x2: 1, cleanse: 1, shield: 1 };
+  var REWARD_W = { hint: 3, skip: 2, x2: 2, cleanse: 2, shield: 1 };
+
+  var CURSES = [
+    { k: 'fog',       name: 'Sương mù',       icon: 'e-eyeoff',  n: 2, w: 3, desc: 'Tên món rác bị ẩn và hình bị mờ.' },
+    { k: 'shuffle',   name: 'Đảo thùng',      icon: 'e-shuffle', n: 2, w: 3, desc: 'Ba thùng đổi chỗ cho nhau.' },
+    { k: 'blank',     name: 'Thùng nhòe chữ', icon: 'e-blank',   n: 2, w: 3, desc: 'Chữ trên các thùng bị nhòe, chỉ còn nhìn hình.' },
+    { k: 'jitter',    name: 'Rác rung',       icon: 'e-jitter',  n: 2, w: 2, desc: 'Món rác rung liên tục, khó kéo hơn.' },
+    { k: 'spin',      name: 'Rác xoay',       icon: 'e-spin',    n: 2, w: 2, desc: 'Hình món rác xoay tròn.' },
+    { k: 'tiny',      name: 'Rác tí hon',     icon: 'e-tiny',    n: 2, w: 2, desc: 'Món rác thu nhỏ, khó nhìn và khó cầm.' },
+    { k: 'half',      name: 'Giá rác rớt',    icon: 'e-half',    n: 2, w: 2, desc: 'Điểm mỗi món chỉ còn một nửa.' },
+    { k: 'strict',    name: 'Thanh tra',      icon: 'e-strict',  n: 2, w: 1, desc: 'Phân loại sai mất 2 tim thay vì 1.' },
+    { k: 'pile',      name: 'Rác chất đống',  icon: 'e-pile',    n: 1, w: 2, desc: 'Đống rác tiếp theo có thêm 1 món.' },
+    { k: 'lose5',     name: 'Rác văng',       icon: 'e-coin',    instant: true, w: 2, desc: 'Mất 5 điểm ngay lập tức.' },
+    { k: 'losepower', name: 'Hỏng đồ nghề',   icon: 'e-bolt',    instant: true, w: 1, desc: 'Mất 1 quyền năng ngẫu nhiên.' }
+  ];
+  var FXDEF = {};
+  CURSES.forEach(function (c) { FXDEF[c.k] = c; });
+
+  var EVENTS = [
+    { name: 'Bão lá', icon: 'e-storm', desc: 'Gió lớn thổi mờ mắt. Ẩn tên món rác trong 3 đống và trừ 10 điểm.', fx: [['fog', 3]], score: -10 },
+    { name: 'Công nhân đình công', icon: 'e-crowd', desc: 'Mất 2 quyền năng ngẫu nhiên, và 2 đống rác tiếp theo có thêm rác.', lose: 2, fx: [['pile', 2]] },
+    { name: 'Đường ngập', icon: 'e-wave', desc: 'Các thùng đổi chỗ trong 4 đống rác, chữ trên thùng nhòe trong 2 đống.', fx: [['shuffle', 4], ['blank', 2]] },
+    { name: 'Xe hỏng máy', icon: 'e-gear', desc: 'Mất 1 tim (không thể hạ gục bạn) và rác xoay trong 2 đống.', heart: 1, fx: [['spin', 2]] },
+    { name: 'Đoàn thanh tra', icon: 'e-strict', desc: 'Phạt nặng: sai mất 2 tim trong 3 đống, giá rác rớt trong 2 đống.', fx: [['strict', 3], ['half', 2]] },
+    { name: 'Rác tràn phố', icon: 'e-pile', desc: '3 đống rác tiếp theo có thêm rác và rác rung.', fx: [['pile', 3], ['jitter', 3]] },
+    { name: 'Gió xoáy', icon: 'e-spin', desc: 'Rác tí hon trong 3 đống và rác xoay trong 2 đống.', fx: [['tiny', 3], ['spin', 2]] }
+  ];
+  var FACTS = [
+    'Rác hữu cơ như vỏ trái cây, rau củ và thức ăn thừa có thể ủ thành phân bón.',
+    'Chai nhựa, lon và hộp giấy sạch, khô giúp việc tái chế dễ hơn.',
+    'Túi nilon bẩn, vỏ bim bim và hộp xốp là rác vô cơ, rất khó phân hủy.',
+    'Thủy tinh có thể tái chế nhiều lần.',
+    'Bỏ rác hữu cơ vào thùng tái chế có thể làm bẩn cả giấy và nhựa sạch.',
+    'Phân loại rác tại nguồn giúp bãi chôn lấp lâu đầy hơn.',
+    'Xẹp hộp giấy và chai nhựa trước khi bỏ giúp thùng chứa được nhiều hơn.'
+  ];
+  var ROUNDS = [3, 3, 4];
+  var DIFF = { easy: { label: 'Dễ', hearts: 5 }, normal: { label: 'Vừa', hearts: 4 }, hard: { label: 'Khó', hearts: 3 } };
+  var BEST_KEY = 'phan-loai-rac-xe-best';
+
+  /* ---------- Phần tử ---------- */
+  var gameEl = $('game'), stage = $('stage'), scene = $('scene'), tray = $('tray'), fxc = $('fx'), ctx = fxc.getContext('2d');
+  var truck = $('truck'), pile = $('pile'), pileIn = $('pileIn'), binsEl = $('bins');
+  var toastEl = $('toast'), bannerEl = $('banner'), nextBtn = $('nextBtn'), soundBtn = $('soundBtn'), fullBtn = $('fullBtn');
+  var ovSetup = $('ovSetup'), ovCurse = $('ovCurse'), ovRound = $('ovRound'), ovEvent = $('ovEvent'), ovConfirm = $('ovConfirm'), ovEnd = $('ovEnd'), ovMath = $('ovMath'), ovNotes = $('ovNotes');
+  var binEls = [].slice.call(document.querySelectorAll('.bin'));
+  var binByKey = {};
+  binEls.forEach(function (b) { binByKey[b.dataset.bin] = b; });
+  var pHills = $('pHills'), pTown = $('pTown'), pDash = $('pDash');
+
+  function svgOf(it) { return '<svg viewBox="0 0 64 64" aria-hidden="true">' + it.svg + '</svg>'; }
+  function iconUse(id) { return '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function itemByName(n) { return ITEMS.filter(function (i) { return i.name === n; })[0]; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pickWeighted(list) {
+    var t = 0; list.forEach(function (x) { t += x.w; });
+    var r = Math.random() * t;
+    for (var i = 0; i < list.length; i++) { r -= list[i].w; if (r <= 0) return list[i]; }
+    return list[list.length - 1];
+  }
+
+  binEls.forEach(function (b) { b.querySelector('.bico').innerHTML = svgOf(itemByName(BIN[b.dataset.bin].icon)); });
+  $('guide').innerHTML = BIN_KEYS.map(function (k) {
+    var names = ITEMS.filter(function (i) { return i.bin === k; }).map(function (i) { return i.name; }).join(' · ');
+    return '<li><i style="background:' + BIN[k].color + '"></i><div><b>' + BIN[k].title + '</b><small>' + BIN[k].note + '</small><p>' + names + '</p></div></li>';
+  }).join('');
+  $('pwlist').innerHTML = POWERS.map(function (p) { return '<li>' + iconUse(p.icon) + '<div><b>' + p.name + '.</b> ' + p.desc + '</div></li>'; }).join('');
+  $('fxlist').innerHTML = CURSES.map(function (c) { return '<li>' + iconUse(c.icon) + '<div><b>' + c.name + '.</b> ' + c.desc + '</div></li>'; }).join('');
+
+  var ICON_SND_ON = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  /* ---------- Trạng thái ---------- */
+  var state = 'setup'; // setup | driving | sorting | resolving | between | prompt | over
+  var busy = false, G = null, diff = 'normal';
+  var cards = [], sel = null, hoverBin = null, drag = null, lastName = '', factIdx = 0, firstDrive = true;
+  var dr = null, offset = 0, binOrder = BIN_KEYS.slice(), shownHearts = null, jt = 0, curseDef = null, eventDef = null, lastEv = -1;
+  var W = 600, H = 600, dpr = 1, sceneW = 600, sceneH = 360, truckBottom = 20, truckLeft = 30;
+  var soundOn = true, best = 0;
+  try { soundOn = localStorage.getItem('phan-loai-rac-sound') !== 'off'; } catch (e) {}
+  try { best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) {}
+  try { var d0 = localStorage.getItem('phan-loai-rac-xe-diff'); if (d0 && DIFF[d0]) diff = d0; } catch (e) {}
+
+  function hasFx(k) { return !!G && G.fx.some(function (x) { return x.k === k; }); }
+  function addFx(k, n) {
+    for (var i = 0; i < G.fx.length; i++) { if (G.fx[i].k === k) { G.fx[i].n = Math.max(G.fx[i].n, n); return; } }
+    G.fx.push({ k: k, n: n });
+  }
+
+  /* ---------- Hẹn giờ theo vòng lặp ---------- */
+  var timers = [];
+  function later(sec, fn) { timers.push({ t: sec, fn: fn }); }
+  function runTimers(dt) {
+    for (var i = timers.length - 1; i >= 0; i--) {
+      var k = timers[i];
+      if (!k) continue;
+      k.t -= dt;
+      if (k.t <= 0) { timers.splice(i, 1); k.fn(); }
+    }
+  }
+
+  /* ---------- Âm thanh ---------- */
+  var AC = null;
+  function ensureAudio() {
+    if (!AC) { try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } catch (e) {} }
+    if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    if (!soundOn || !AC) return;
+    try {
+      var t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  var SFX = {
+    click: function () { tone(500, .06, 'triangle', .08); },
+    tick: function () { tone(900, .04, 'square', .035); },
+    good: function () { tone(660, .12, 'triangle', .14); tone(880, .18, 'triangle', .14, .09); },
+    bad: function () { tone(180, .28, 'sawtooth', .09, 0, 90); },
+    honk: function () { tone(300, .16, 'square', .06); tone(380, .26, 'square', .06, .2); },
+    brake: function () { tone(520, .4, 'sawtooth', .04, 0, 110); },
+    power: function () { tone(500, .1, 'triangle', .12); tone(750, .16, 'triangle', .12, .08); },
+    curse: function () { tone(220, .15, 'square', .07); tone(165, .3, 'square', .07, .14); },
+    gift: function () { [660, 880, 1100].forEach(function (f, i) { tone(f, .14, 'triangle', .12, i * .08); }); },
+    win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, .2, 'triangle', .12, i * .1); }); },
+    lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, .26, 'triangle', .11, i * .16); }); }
+  };
+  function paintSound() {
+    soundBtn.innerHTML = soundOn ? ICON_SND_ON : ICON_SND_OFF;
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  }
+  paintSound();
+
+  /* ---------- Hạt hiệu ứng ---------- */
+  var parts = [];
+  function emit(x, y, n, o) {
+    if (RM) n = Math.ceil(n * 0.3);
+    for (var i = 0; i < n; i++) {
+      var a = o.angle !== undefined ? o.angle + (Math.random() - 0.5) * (o.spread || 0) : Math.random() * 6.283;
+      var sp = (o.speed || 180) * (0.4 + Math.random() * 0.8);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g === undefined ? 500 : o.g, life: 0, max: (o.life || 0.8) * (0.7 + Math.random() * 0.6), size: (o.size || 5) * (0.6 + Math.random() * 0.8), c: o.colors[i % o.colors.length], shape: o.shape || 'c', rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 10, drag: o.drag || 0, grow: o.grow || 0 });
+    }
+  }
+  function stepParts(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.life += dt;
+      if (p.life >= p.max) { parts.splice(i, 1); continue; }
+      p.vy += p.g * dt;
+      if (p.drag) p.vx *= (1 - p.drag * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      var k = p.life / p.max;
+      ctx.globalAlpha = (p.grow ? 0.6 : 1) * (1 - k * k);
+      ctx.fillStyle = p.c;
+      var s = p.size * (1 + p.grow * k);
+      if (p.shape === 'c') { ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 6.283); ctx.fill(); }
+      else {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        if (p.shape === 'r') { ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); }
+        else {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 1.8); ctx.quadraticCurveTo(0, 0, s * 1.8, 0);
+          ctx.quadraticCurveTo(0, 0, 0, s * 1.8); ctx.quadraticCurveTo(0, 0, -s * 1.8, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -s * 1.8); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- Cảnh đường phố ---------- */
+  function setR(id, x, y, w, h) { var e = $(id); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('width', Math.max(0, w)); e.setAttribute('height', Math.max(0, h)); }
+  function paintPatterns() {
+    pHills.setAttribute('patternTransform', 'translate(' + (-(offset * 0.15) % 520).toFixed(1) + ' 0)');
+    pTown.setAttribute('patternTransform', 'translate(' + (-(offset * 0.5) % 460).toFixed(1) + ' 0)');
+    pDash.setAttribute('patternTransform', 'translate(' + (-(offset) % 90).toFixed(1) + ' 0)');
+  }
+  function layoutScene() {
+    sceneW = scene.clientWidth; sceneH = scene.clientHeight;
+    var roadH = Math.round(clamp(sceneH * 0.22, 54, 86)), curbH = 8, grassH = Math.round(clamp(sceneH * 0.1, 24, 46));
+    var roadTop = sceneH - roadH, curbY = roadTop - curbH, grassY = curbY - grassH;
+    setR('rRoad', 0, roadTop, sceneW, roadH);
+    setR('rCurb', 0, curbY, sceneW, curbH);
+    setR('rGrass', 0, grassY, sceneW, grassH + 1);
+    var dashY = roadTop + roadH * 0.55 - 4;
+    setR('rDash', 0, dashY, sceneW, 8); pDash.setAttribute('y', dashY);
+    setR('rTown', 0, grassY - 86, sceneW, 86); pTown.setAttribute('y', grassY - 86);
+    setR('rHills', 0, grassY - 140, sceneW, 140); pHills.setAttribute('y', grassY - 140);
+    truckBottom = Math.round(roadH * 0.18);
+    truckLeft = Math.round(clamp(sceneW * 0.05, 8, 60));
+    truck.style.left = truckLeft + 'px'; truck.style.bottom = truckBottom + 'px';
+    pile.style.bottom = (truckBottom + 4) + 'px';
+    paintPatterns();
+  }
+  function measure() {
+    layoutScene();
+    W = stage.clientWidth; H = stage.clientHeight;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    fxc.width = Math.round(W * dpr); fxc.height = Math.round(H * dpr);
+  }
+  if (window.ResizeObserver) { new ResizeObserver(function () { measure(); }).observe(scene); }
+  window.addEventListener('resize', measure);
+  function truckFront() { return truckLeft + truck.offsetWidth * 0.96; }
+  function setPileX(x) { pile.style.transform = 'translateX(' + x.toFixed(1) + 'px)'; }
+  function rectIn(el) { var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
+
+  /* ---------- Tiện ích giao diện ---------- */
+  function toast(msg, kind, sec) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show ' + (kind || '');
+    toastEl._id = (toastEl._id || 0) + 1;
+    var id = toastEl._id;
+    later(sec || 2.2, function () { if (toastEl._id === id) toastEl.classList.remove('show'); });
+  }
+  function banner(title, sub) {
+    bannerEl.innerHTML = esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : '');
+    bannerEl.classList.remove('go'); void bannerEl.offsetWidth; bannerEl.classList.add('go');
+  }
+  function floatText(text, x, y, color) {
+    var d = document.createElement('div');
+    d.className = 'float'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = color;
+    stage.appendChild(d);
+    later(1.2, function () { if (d.parentNode) d.parentNode.removeChild(d); });
+  }
+  function shake() {
+    if (RM) return;
+    stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
+    later(.32, function () { stage.classList.remove('shake'); });
+  }
+  function bumpBin(b, cls, sec) {
+    b.classList.remove('bump', 'bad'); void b.offsetWidth; b.classList.add(cls);
+    later(sec, function () { b.classList.remove(cls); });
+  }
+  function showFact(i) {
+    factIdx = i % FACTS.length;
+    $('fact').textContent = FACTS[factIdx];
+    var c = $('factCard'); c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap');
+  }
+
+  /* ---------- Hiển thị trạng thái ---------- */
+  function renderHud() {
+    var rd = G ? G.round : 0, count = ROUNDS[rd];
+    $('rdNum').textContent = (rd + 1) + '/' + ROUNDS.length;
+    var dots = '';
+    for (var i = 0; i <= count; i++) {
+      var st = G && G.dots[i] ? G.dots[i] : 'todo';
+      var isM = i === count; var cur = G && st === 'todo' && state !== 'setup' && state !== 'over' && (isM ? state === 'math' : (i === G.pile && state !== 'math'));
+      dots += '<span class="dot' + (isM ? ' mth' : '') + ' ' + (cur ? 'cur' : st) + '"></span>';
+    }
+    $('dots').innerHTML = dots;
+    $('score').textContent = G ? G.score : 0;
+    var max = G ? G.maxH : DIFF[diff].hearts, cur2 = G ? G.hearts : max, h = '';
+    for (var j = 0; j < max; j++) {
+      var lose = shownHearts !== null && j >= cur2 && j < shownHearts;
+      h += '<span class="heart ' + (j < cur2 ? '' : 'off') + (lose ? ' lose' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></span>';
+    }
+    $('hearts').innerHTML = h;
+    $('hearts').setAttribute('aria-label', cur2 + ' tim còn lại');
+    shownHearts = cur2;
+  }
+  function renderFx() {
+    var h = '';
+    if (G) {
+      G.fx.forEach(function (x) {
+        var d = FXDEF[x.k];
+        h += '<span class="fxc" title="' + esc(d.desc) + '">' + iconUse(d.icon) + esc(d.name) + '<em>' + x.n + '</em></span>';
+      });
+      if (G.x2) h += '<span class="fxc good" title="Điểm đống rác này được nhân đôi">' + iconUse('i-x2') + 'Nhân đôi<em>1</em></span>';
+    }
+    if (!h) h = '<span class="fxn">Chưa có hiệu ứng bất lợi</span>';
+    $('fxbar').innerHTML = h;
+  }
+  function canUse(k) {
+    if (G && state === 'math') { var m = G.m; if (!m || m.answered || G.powers[k] <= 0) return false; if (k === 'hint') return !m.hinted; if (k === 'skip') return true; if (k === 'x2') return !m.x2; return false; }
+    if (!G || state !== 'sorting' || busy) return false;
+    if (G.powers[k] <= 0) return false;
+    if (k === 'hint') return !!sel && !sel.hinted;
+    if (k === 'skip') return !!sel;
+    if (k === 'x2') return !G.x2;
+    if (k === 'cleanse') return G.fx.length > 0;
+    return false;
+  }
+  function renderPowers() {
+    $('powers').innerHTML = POWERS.map(function (w) {
+      var n = G ? G.powers[w.k] : START_POWERS[w.k];
+      var on = G && w.k === 'x2' && (G.x2 || (state === 'math' && G.m && G.m.x2));
+      var can = canUse(w.k);
+      var cls = 'pw' + (on ? ' on' : '') + (w.passive ? ' passive' + (n <= 0 ? ' zero' : '') : '');
+      return '<button type="button" class="' + cls + '" data-k="' + w.k + '"' + (can ? '' : ' disabled') + ' title="' + esc(w.desc) + '">' + iconUse(w.icon) + '<span>' + w.name + '</span><em class="n">' + n + '</em></button>';
+    }).join('');
+  }
+  function renderSide() {
+    var ok = G ? G.correct : 0, bad = G ? G.wrong : 0, t = ok + bad;
+    $('sOk').textContent = ok; $('sBad').textContent = bad;
+    $('sAcc').textContent = t ? Math.round(ok / t * 100) + '%' : '–';
+    $('sMath').textContent = (G ? G.mathRight : 0) + '/' + (G ? G.mathTotal : 0);
+  }
+  function renderAll() { renderHud(); renderFx(); renderPowers(); renderSide(); }
+
+  /* ---------- Thùng rác: đảo chỗ, nhòe chữ ---------- */
+  function applyBins(reroll) {
+    var def = BIN_KEYS.slice();
+    if (!hasFx('shuffle')) { binOrder = def; }
+    else if (reroll || binOrder.join() === def.join()) {
+      var tries = 0;
+      do { binOrder = def.slice().sort(function () { return Math.random() - 0.5; }); tries++; } while (binOrder.join() === def.join() && tries < 20);
+    }
+    binOrder.forEach(function (k, i) { binByKey[k].style.order = i; });
+    binsEl.classList.toggle('blank', hasFx('blank'));
+  }
+
+  /* ---------- Chọn món rác ---------- */
+  function pickItem(exclude) {
+    var it, tries = 0;
+    do {
+      var k = BIN_KEYS[Math.floor(Math.random() * 3)];
+      var pool = ITEMS.filter(function (i) { return i.bin === k; });
+      it = pool[Math.floor(Math.random() * pool.length)];
+      tries++;
+    } while ((it.name === lastName || (exclude && exclude.indexOf(it.name) >= 0)) && tries < 40);
+    lastName = it.name;
+    return it;
+  }
+  function cardHTML(it) {
+    return '<div class="card-in"><div class="art">' + svgOf(it) + '</div><strong>' + it.name + '</strong><em class="mat" hidden></em></div>';
+  }
+  function makeCard(it, k) {
+    var el = document.createElement('div');
+    el.className = 'card'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', it.name);
+    el.innerHTML = cardHTML(it);
+    el.style.setProperty('--d', (k * 0.12) + 's');
+    return { item: it, el: el, done: false, hinted: false, hintBin: null, tx: 0, ty: 0, jx: 0, jy: 0, fly: false };
+  }
+  function applyT(c, scale) {
+    c.el.style.transform = 'translate(' + (c.tx + (c.jx || 0)).toFixed(1) + 'px,' + (c.ty + (c.jy || 0)).toFixed(1) + 'px)' + (scale ? ' scale(' + scale + ')' : '');
+  }
+  function refreshCardFx() {
+    cards.forEach(function (c) {
+      c.el.classList.toggle('noname', hasFx('fog'));
+      c.el.classList.toggle('spin', hasFx('spin'));
+      c.el.classList.toggle('tiny', hasFx('tiny'));
+      if (!hasFx('jitter') && (c.jx || c.jy)) { c.jx = 0; c.jy = 0; if (!c.fly) applyT(c, drag && drag.c === c ? 1.06 : 0); }
+    });
+  }
+  function selectCard(c) {
+    sel = c;
+    cards.forEach(function (x) { x.el.classList.toggle('sel', x === c); });
+    updateDim();
+    renderPowers();
+  }
+  function updateDim() {
+    binEls.forEach(function (b) { b.classList.remove('dim'); });
+    if (sel && sel.hintBin) binByKey[sel.hintBin].classList.add('dim');
+  }
+  function setHover(b) {
+    if (hoverBin === b) return;
+    if (hoverBin) hoverBin.classList.remove('over', 'open');
+    hoverBin = b;
+    if (b) b.classList.add('over', 'open');
+  }
+  function binAtPoint(x, y) {
+    var list = document.elementsFromPoint(x, y);
+    for (var i = 0; i < list.length; i++) { var b = list[i].closest && list[i].closest('.bin'); if (b) return b; }
+    return null;
+  }
+
+  /* ---------- Luồng ván chơi ---------- */
+  function resetStage() {
+    timers.length = 0; parts.length = 0;
+    tray.innerHTML = ''; cards = []; sel = null; busy = false; drag = null; hoverBin = null; dr = null;
+    [].slice.call(stage.querySelectorAll('.float')).forEach(function (n) { n.parentNode.removeChild(n); });
+    binEls.forEach(function (b) { b.classList.remove('over', 'open', 'bump', 'bad', 'dim', 'reveal'); b.style.order = ''; });
+    binsEl.classList.remove('blank'); binOrder = BIN_KEYS.slice();
+    nextBtn.hidden = true; toastEl.classList.remove('show'); bannerEl.classList.remove('go');
+    pile.hidden = true; truck.classList.remove('moving'); stage.classList.remove('shake');
+    offset = 0; paintPatterns();
+  }
+  function hideOverlays() { [ovSetup, ovCurse, ovRound, ovEvent, ovConfirm, ovEnd, ovMath, ovNotes].forEach(function (o) { o.hidden = true; }); }
+  function openSetup() {
+    state = 'setup'; G = null; shownHearts = null;
+    resetStage(); measure(); hideOverlays(); ovSetup.hidden = false;
+    renderAll(); $('startBtn').focus();
+  }
+  function startGame() {
+    ensureAudio(); SFX.click();
+    var hearts = DIFF[diff].hearts;
+    G = { maxH: hearts, hearts: hearts, score: 0, round: 0, pile: 0, fx: [], powers: { hint: START_POWERS.hint, skip: START_POWERS.skip, x2: START_POWERS.x2, cleanse: START_POWERS.cleanse, shield: START_POWERS.shield }, correct: 0, wrong: 0, x2: false, clean: true, dots: [], mathRight: 0, mathTotal: 0, m: null };
+    shownHearts = hearts; firstDrive = true; lastEv = -1;
+    hideOverlays(); resetStage(); measure();
+    startRound();
+  }
+  function startRound() {
+    G.pile = 0; G.dots = [];
+    showFact(G.round);
+    renderAll();
+    banner('Vòng ' + (G.round + 1), ROUNDS[G.round] + ' đống rác, rồi đến trạm toán');
+    drive();
+  }
+  function drive() {
+    state = 'driving';
+    G.x2 = false;
+    tray.innerHTML = ''; cards = []; sel = null; updateDim(); nextBtn.hidden = true; busy = false;
+    applyBins(true);
+    pileIn.style.transition = 'none'; pileIn.style.transform = ''; pileIn.style.opacity = '';
+    pile.classList.remove('open'); pile.hidden = false;
+    var D = firstDrive ? 2.8 : 2.3, ta = 0.45, tb = 0.75;
+    var stopX = truckFront() + 10, x0 = sceneW + 30;
+    dr = { t: 0, D: D, ta: ta, tb: tb, x: x0, stopX: stopX, vmax: (x0 - stopX) / (D - ta / 2 - tb / 2), puff: 0, dust: 0 };
+    firstDrive = false;
+    setPileX(x0);
+    truck.classList.add('moving');
+    SFX.honk();
+    renderAll();
+  }
+  function stepDrive(dt) {
+    dr.t += dt;
+    var t = Math.min(dr.t, dr.D);
+    var prof = t < dr.ta ? t / dr.ta : (t > dr.D - dr.tb ? (dr.D - t) / dr.tb : 1);
+    var v = dr.vmax * prof;
+    dr.x -= v * dt; offset += v * dt;
+    setPileX(dr.x); paintPatterns();
+    dr.puff += dt;
+    if (dr.puff > 0.1) {
+      dr.puff = 0;
+      emit(truckLeft + 6, sceneH - truckBottom - 18, 1, { angle: Math.PI, spread: .6, speed: 40, g: -30, life: .9, size: 4, colors: ['#e4e9ec', '#cfd6db'], shape: 'c', grow: 1.2 });
+    }
+    if (t > dr.D - dr.tb) {
+      dr.dust += dt;
+      if (dr.dust > 0.07) {
+        dr.dust = 0;
+        emit(truckLeft + truck.offsetWidth * 0.8, sceneH - truckBottom - 4, 2, { angle: -Math.PI / 2, spread: 2.4, speed: 70, g: 120, life: .6, size: 4, colors: ['#e8dcc0', '#cdbf9c'], shape: 'c', grow: 1.2 });
+      }
+    }
+    if (dr.t >= dr.D) {
+      dr.x = dr.stopX; setPileX(dr.x);
+      truck.classList.remove('moving');
+      arrive();
+    }
+  }
+  function arrive() {
+    state = 'sorting'; busy = false; G.clean = true; G.x2 = false;
+    SFX.brake(); shake();
+    pile.classList.add('open');
+    tray.innerHTML = ''; cards = [];
+    var n = hasFx('pile') ? 2 : 1, used = [];
+    for (var i = 0; i < n; i++) {
+      var it = pickItem(used); used.push(it.name);
+      var c = makeCard(it, i);
+      cards.push(c); tray.appendChild(c.el);
+    }
+    refreshCardFx();
+    selectCard(cards[0]);
+    renderAll();
+    toast(n > 1 ? 'Rác chất đống! Phân loại cả ' + n + ' món' : 'Rác trước mặt! Bỏ vào thùng nào?', n > 1 ? 'bad' : '', 2.6);
+  }
+
+  /* ---------- Phân loại ---------- */
+  function flyCard(c, binEl, onArrive) {
+    c.fly = true; c.jx = 0; c.jy = 0;
+    var cr = c.el.getBoundingClientRect(), br = binEl.getBoundingClientRect();
+    c.tx += (br.left + br.width / 2) - (cr.left + cr.width / 2);
+    c.ty += (br.top + 26) - (cr.top + cr.height / 2);
+    c.el.style.transition = 'transform .5s cubic-bezier(.5,-.2,.9,.5), opacity .5s .1s';
+    c.el.style.transform = 'translate(' + c.tx.toFixed(1) + 'px,' + c.ty.toFixed(1) + 'px) scale(.22) rotate(300deg)';
+    c.el.style.opacity = '0';
+    c.el.classList.remove('sel', 'drag');
+    binEl.classList.add('open');
+    later(.5, function () {
+      binEl.classList.remove('open');
+      bumpBin(binEl, 'bump', .4);
+      if (onArrive) onArrive();
+      if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
+      c.done = true;
+      afterCard();
+    });
+  }
+  function afterCard() {
+    busy = false;
+    if (G.hearts <= 0) { endGame(false); return; }
+    var left = cards.filter(function (x) { return !x.done; });
+    if (!left.length) { endPile(); return; }
+    selectCard(left[0]);
+  }
+  function sortCard(c, key) {
+    if (state !== 'sorting' || busy || c.done) return;
+    busy = true; setHover(null);
+    var binEl = binByKey[key], ok = c.item.bin === key;
+    c.el.classList.remove('drag'); c.el.style.transition = '';
+    if (ok) {
+      var pts = Math.round((c.hinted ? 5 : 10) * (G.x2 ? 2 : 1) * (hasFx('half') ? 0.5 : 1));
+      G.score += pts; G.correct++;
+      SFX.good(); renderAll();
+      flyCard(c, binEl, function () {
+        var r = rectIn(binEl);
+        emit(r.x + r.w / 2, r.y, 18, { angle: -Math.PI / 2, spread: 2.4, speed: 240, g: 520, life: .8, size: 4.5, colors: [BIN[key].color, '#fff', '#ffe27a'], shape: 's' });
+        floatText('+' + pts, r.x + r.w / 2, r.y - 8, '#fff');
+      });
+    } else {
+      var loss = hasFx('strict') ? 2 : 1;
+      G.hearts = Math.max(0, G.hearts - loss);
+      G.score = Math.max(0, G.score - 5); G.wrong++; G.clean = false;
+      c.el.classList.add('wrong'); bumpBin(binEl, 'bad', .45);
+      var right = binByKey[c.item.bin]; right.classList.add('reveal');
+      var cr = rectIn(c.el);
+      floatText('-' + loss + ' tim', cr.x + cr.w / 2, cr.y, '#ffd1c9');
+      SFX.bad(); shake();
+      toast(c.item.name + ' là ' + BIN[c.item.bin].title.toLowerCase() + ' (' + c.item.mat + ').', 'bad', 3.2);
+      renderAll();
+      later(1.9, function () {
+        right.classList.remove('reveal'); c.el.classList.remove('wrong');
+        flyCard(c, right, null);
+      });
+    }
+  }
+  function sortSelected(key) {
+    if (state !== 'sorting' || busy) return;
+    if (!sel) { toast('Chọn một món rác trước nhé', '', 1.4); return; }
+    sortCard(sel, key);
+  }
+
+  function endPile() {
+    state = 'resolving';
+    var wasClean = G.clean;
+    G.dots[G.pile] = wasClean ? 'done' : 'bad';
+    G.fx.forEach(function (x) { x.n--; });
+    G.fx = G.fx.filter(function (x) { return x.n > 0; });
+    G.x2 = false;
+    applyBins(false);
+    var pr = pile.getBoundingClientRect(), tr = truck.getBoundingClientRect();
+    var dx = (tr.left + tr.width * 0.4) - (pr.left + pr.width / 2);
+    pileIn.style.transition = 'transform .6s ease-in, opacity .6s ease-in';
+    pileIn.style.transform = 'translate(' + dx.toFixed(1) + 'px,-12px) scale(.12)';
+    pileIn.style.opacity = '0';
+    emit(truckLeft + truck.offsetWidth * 0.3, sceneH - truckBottom - 70, 14, { angle: -Math.PI / 2, spread: 2.2, speed: 120, g: 200, life: .7, size: 3.5, colors: ['#fff', '#d6efff'], shape: 's' });
+    SFX.good();
+    renderAll();
+    toast(wasClean ? 'Đống rác sạch bóng!' : 'Xong đống rác này, cẩn thận hơn nhé.', wasClean ? 'good' : '', 2.4);
+    later(.9, afterPile);
+  }
+  function afterPile() {
+    var last = G.pile + 1 >= ROUNDS[G.round];
+    if (last) startMath();
+    else if (G.clean) showCurse();
+    else showNext('Tiếp tục');
+  }
+  function showNext(label) {
+    nextBtn.textContent = label; nextBtn.hidden = false; state = 'between';
+    nextBtn.focus();
+  }
+  function proceedPile() {
+    nextBtn.hidden = true; ovCurse.hidden = true;
+    G.pile++; renderAll(); drive();
+  }
+
+  /* ---------- Hiệu ứng bất lợi ---------- */
+  function loseRandomPower(n) {
+    var lost = [];
+    for (var i = 0; i < n; i++) {
+      var pool = POWERS.filter(function (p) { return G.powers[p.k] > 0; });
+      if (!pool.length) { G.score = Math.max(0, G.score - 5); lost.push('5 điểm'); continue; }
+      var p = pool[Math.floor(Math.random() * pool.length)];
+      G.powers[p.k]--; lost.push(p.name);
+    }
+    return lost;
+  }
+  function rollCurse() {
+    var pool = CURSES.filter(function (c) { return c.instant || !hasFx(c.k); });
+    if (G.fx.length >= 3) pool = pool.filter(function (c) { return c.instant; });
+    return pickWeighted(pool);
+  }
+  function showCurse() {
+    state = 'prompt';
+    curseDef = rollCurse();
+    var ico = $('curseIco');
+    ico.className = 'big-ico spinning';
+    $('curseName').textContent = 'Đang quay...'; $('curseDesc').textContent = ''; $('curseDur').hidden = true;
+    $('acceptBtn').disabled = true; $('shieldBtn').disabled = true;
+    var has = G.powers.shield > 0;
+    $('shieldBtn').hidden = !has;
+    $('shieldBtn').textContent = 'Dùng Khiên chặn lại (còn ' + G.powers.shield + ')';
+    ovCurse.hidden = false; SFX.curse();
+    var keys = Object.keys(FXDEF), seq = [], i;
+    for (i = 0; i < 11; i++) seq.push(keys[Math.floor(Math.random() * keys.length)]);
+    seq.push(curseDef.k);
+    var idx = 0;
+    (function step() {
+      var k = seq[idx];
+      ico.innerHTML = iconUse(FXDEF[k].icon); SFX.tick(); idx++;
+      if (idx < seq.length) { later(0.06 + idx * 0.018, step); return; }
+      ico.className = 'big-ico land';
+      $('curseName').textContent = curseDef.name;
+      $('curseDesc').textContent = curseDef.desc;
+      var dur = $('curseDur'); dur.hidden = false;
+      dur.textContent = curseDef.instant ? 'Có tác dụng ngay' : 'Kéo dài ' + curseDef.n + ' đống rác tiếp theo';
+      $('acceptBtn').disabled = false; $('shieldBtn').disabled = false;
+      $('acceptBtn').focus(); shake();
+    })();
+  }
+  function applyCurse(def) {
+    if (def.instant) {
+      if (def.k === 'lose5') { G.score = Math.max(0, G.score - 5); toast('Rác văng: mất 5 điểm', 'bad', 2.2); }
+      else { var l = loseRandomPower(1); toast('Hỏng đồ nghề: mất ' + l[0], 'bad', 2.4); }
+    } else {
+      addFx(def.k, def.n);
+    }
+    SFX.bad();
+  }
+  function resolveCurse(useShield) {
+    SFX.click();
+    if (useShield) { G.powers.shield--; toast('Khiên đã chặn: ' + curseDef.name, 'good', 2.2); SFX.power(); }
+    else applyCurse(curseDef);
+    ovCurse.hidden = true;
+    proceedPile();
+  }
+
+    /* ---------- Trạm toán: tỉ số lượng giác, hệ thức cạnh và góc ---------- */
+  var RAD = Math.PI / 180;
+  function R(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function f1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
+  function f2(x) { return (Math.round(x * 100) / 100).toFixed(2).replace('.', ','); }
+  function trig(fn, d) { var x = d * RAD; return fn === 'sin' ? Math.sin(x) : fn === 'cos' ? Math.cos(x) : fn === 'tan' ? Math.tan(x) : 1 / Math.tan(x); }
+
+  var SP = {
+    sin: { 30: '1/2', 45: '√2/2', 60: '√3/2' },
+    cos: { 30: '√3/2', 45: '√2/2', 60: '1/2' },
+    tan: { 30: '√3/3', 45: '1', 60: '√3' },
+    cot: { 30: '√3', 45: '1', 60: '√3/3' }
+  };
+  var SPALL = ['1/2', '√2/2', '√3/2', '1', '√3', '√3/3'];
+  var DEFW = { sin: 'cạnh đối / cạnh huyền', cos: 'cạnh kề / cạnh huyền', tan: 'cạnh đối / cạnh kề', cot: 'cạnh kề / cạnh đối' };
+
+  var NOTES_HTML =
+    '<div class="notes">' +
+    '<p class="nt-h">Tam giác ABC vuông tại A, góc nhọn B</p>' +
+    '<ul class="nt-list"><li>sin B = cạnh đối / cạnh huyền = AC/BC</li><li>cos B = cạnh kề / cạnh huyền = AB/BC</li><li>tan B = cạnh đối / cạnh kề = AC/AB</li><li>cot B = cạnh kề / cạnh đối = AB/AC</li></ul>' +
+    '<p class="nt-h">Quan hệ giữa các tỉ số</p>' +
+    '<ul class="nt-list"><li>sin α = cos(90° − α) và tan α = cot(90° − α)</li><li>sin²α + cos²α = 1</li><li>tan α = sin α / cos α, cot α = cos α / sin α</li><li>tan α · cot α = 1</li><li>Góc nhọn càng lớn thì sin, tan càng lớn; cos, cot càng nhỏ.</li></ul>' +
+    '<p class="nt-h">Hệ thức giữa cạnh và góc</p>' +
+    '<ul class="nt-list"><li>AC = BC · sin B = BC · cos C</li><li>AB = BC · cos B = BC · sin C</li><li>AC = AB · tan B = AB · cot C</li><li>AB = AC · tan C = AC · cot B</li></ul>' +
+    '<p class="nt-h">Giá trị đặc biệt</p>' +
+    '<table class="nt-tab"><tr><th></th><th>30°</th><th>45°</th><th>60°</th></tr>' +
+    ['sin', 'cos', 'tan', 'cot'].map(function (fn) { return '<tr><th>' + fn + '</th><td>' + SP[fn][30] + '</td><td>' + SP[fn][45] + '</td><td>' + SP[fn][60] + '</td></tr>'; }).join('') +
+    '</table>' +
+    '<p class="nt-h">Giải bài ứng dụng</p>' +
+    '<ul class="nt-list"><li>Vẽ tam giác vuông, gọi tên cạnh đối, cạnh kề, cạnh huyền của góc đã cho.</li><li>Chọn tỉ số lượng giác chứa cạnh đã biết và cạnh cần tìm.</li><li>Tìm góc: dùng máy tính (shift sin, cos, tan), để chế độ độ.</li></ul>' +
+    '</div>';
+
+  /* Hình tam giác vuông ABC (vuông tại A) vẽ bằng SVG */
+  function triFig(o) {
+    var ax = 58, ay = 116, bx = 232, by = 116, base = bx - ax;
+    var h = clamp(base * Math.tan((o.shape || 38) * RAD), 52, 98);
+    var cx = ax, cy = ay - h, ink = '#12301f';
+    function txt(x, y, s, anchor, kind) {
+      if (!s) return '';
+      var q = /\?/.test(s);
+      var fill = q ? '#c2410c' : kind === 'v' ? '#4a6a56' : kind === 'a' ? '#1f6fc2' : ink;
+      return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" font-size="' + (kind === 'v' ? 15 : 14) + '" font-weight="' + (kind === 'v' ? 800 : 700) + '" fill="' + fill + '" font-family="Baloo 2, Nunito, sans-serif">' + esc(s) + '</text>';
+    }
+    var s = '<svg class="fig" viewBox="0 0 280 150" role="img" aria-label="Hình tam giác ABC vuông tại A">';
+    s += '<path d="M' + ax + ' ' + ay + 'L' + bx + ' ' + by + 'L' + cx + ' ' + cy + 'Z" fill="#e7f4ea" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>';
+    s += '<path d="M' + (ax + 12) + ' ' + ay + 'v-12h-12" fill="none" stroke="' + ink + '" stroke-width="1.8"/>';
+    s += txt(ax - 14, ay + 16, 'A', 'middle', 'v') + txt(bx + 12, by + 16, 'B', 'middle', 'v') + txt(cx - 14, cy + 4, 'C', 'middle', 'v');
+    s += txt((ax + bx) / 2, ay + 18, o.ab, 'middle') + txt(ax - 10, (ay + cy) / 2 + 5, o.ac, 'end') + txt((bx + cx) / 2 + 10, (by + cy) / 2 - 8, o.bc, 'start');
+    if (o.arc) {
+      var r = 28, L = Math.sqrt(base * base + h * h), vx, vy, u1, u2, sweep;
+      if (o.arc.at === 'B') { vx = bx; vy = by; u1 = [-1, 0]; u2 = [(cx - bx) / L, (cy - by) / L]; sweep = 1; }
+      else { vx = cx; vy = cy; u1 = [0, 1]; u2 = [(bx - cx) / L, (by - cy) / L]; sweep = 0; }
+      var p1 = [vx + r * u1[0], vy + r * u1[1]], p2 = [vx + r * u2[0], vy + r * u2[1]];
+      s += '<path d="M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 0 ' + sweep + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + '" fill="none" stroke="#1f6fc2" stroke-width="2.2"/>';
+      if (o.arc.at === 'B') {
+        s += txt(bx - 40, by + 18, o.arc.label, 'middle', 'a');
+      } else {
+        var mx = u1[0] + u2[0], my = u1[1] + u2[1], ml = Math.sqrt(mx * mx + my * my);
+        s += txt(vx + (r + 16) * mx / ml, vy + (r + 16) * my / ml + 5, o.arc.label, 'middle', 'a');
+      }
+    }
+    return s + '</svg>';
+  }
+
+  function build(topic, text, fig, correct, wrongs, explain) {
+    var seen = {}, w = [];
+    seen[correct] = 1;
+    wrongs.forEach(function (x) { if (!seen[x]) { seen[x] = 1; w.push(x); } });
+    w = shuf(w).slice(0, 3);
+    var opts = shuf([correct].concat(w));
+    return { topic: topic, text: text, fig: fig, opts: opts, ans: opts.indexOf(correct), explain: explain };
+  }
+  function degs(list) {
+    return list.filter(function (v) { return v > 0 && v < 90; }).map(function (v) { return v + '°'; });
+  }
+
+  var GEN = {
+    def: function () {
+      var ang = pick(['B', 'C']), fn = pick(['sin', 'cos', 'tan', 'cot']);
+      var opp = ang === 'B' ? 'AC' : 'AB', adj = ang === 'B' ? 'AB' : 'AC';
+      var res = { sin: opp + '/BC', cos: adj + '/BC', tan: opp + '/' + adj, cot: adj + '/' + opp };
+      return build('Tỉ số lượng giác', 'Cho tam giác ABC vuông tại A. Tỉ số nào sau đây bằng ' + fn + ' ' + ang + '?',
+        triFig({ shape: 36, arc: { at: ang, label: '' } }), res[fn], [res.sin, res.cos, res.tan, res.cot],
+        'Xét góc ' + ang + ': cạnh đối là ' + opp + ', cạnh kề là ' + adj + ', cạnh huyền là BC.<br>' + fn + ' ' + ang + ' = ' + DEFW[fn] + ' = <b>' + res[fn] + '</b>.');
+    },
+    special: function () {
+      var fn = pick(['sin', 'cos', 'tan', 'cot']), a = pick([30, 45, 60]);
+      var row = fn + ': 30° → ' + SP[fn][30] + ', 45° → ' + SP[fn][45] + ', 60° → ' + SP[fn][60];
+      if (Math.random() < 0.5) {
+        return build('Góc đặc biệt', 'Giá trị của ' + fn + ' ' + a + '° là:', '', SP[fn][a], SPALL,
+          'Theo bảng giá trị đặc biệt: ' + row + '.<br>Vậy ' + fn + ' ' + a + '° = <b>' + SP[fn][a] + '</b>.');
+      }
+      return build('Góc đặc biệt', 'Cho góc nhọn α có ' + fn + ' α = ' + SP[fn][a] + '. Số đo góc α là:', '', a + '°', ['30°', '45°', '60°', '15°', '75°'],
+        'Theo bảng: ' + row + '.<br>' + fn + ' α = ' + SP[fn][a] + ' nên α = <b>' + a + '°</b>.');
+    },
+    comp: function () {
+      var a = R(15, 75), pr = pick([['sin', 'cos'], ['cos', 'sin'], ['tan', 'cot'], ['cot', 'tan']]), x = 90 - a;
+      return build('Hai góc phụ nhau', 'Biết ' + pr[0] + ' ' + a + '° = ' + pr[1] + ' x° (x là số đo góc nhọn). Tìm x.', '', x + '°', degs([a, x + 10, x - 10, x + 5, x - 5]),
+        'Hai góc phụ nhau (tổng 90°) thì sin góc này bằng cos góc kia, tan góc này bằng cot góc kia.<br>Vậy x = 90 − ' + a + ' = <b>' + x + '°</b>.');
+    },
+    compare: function () {
+      var inc = Math.random() < 0.5, fn = inc ? pick(['sin', 'tan']) : pick(['cos', 'cot']);
+      var angs = shuf([12, 18, 25, 33, 41, 48, 56, 63, 72, 78]).slice(0, 4);
+      var best = inc ? Math.max.apply(null, angs) : Math.min.apply(null, angs);
+      return build('So sánh tỉ số', 'Trong các giá trị sau, giá trị nào lớn nhất?', '', fn + ' ' + best + '°',
+        angs.map(function (d) { return fn + ' ' + d + '°'; }),
+        inc ? 'Với góc nhọn, góc càng lớn thì ' + fn + ' càng lớn. Góc lớn nhất là ' + best + '° nên <b>' + fn + ' ' + best + '°</b> lớn nhất.'
+            : 'Với góc nhọn, góc càng lớn thì ' + fn + ' càng nhỏ. Góc nhỏ nhất là ' + best + '° nên <b>' + fn + ' ' + best + '°</b> lớn nhất.');
+    },
+    ident: function () {
+      var mode = R(1, 3);
+      if (mode === 1) {
+        var tr = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]), l1 = tr[0], l2 = tr[1], h = tr[2];
+        if (Math.random() < 0.5) { var tmp = l1; l1 = l2; l2 = tmp; }
+        var val = { sin: l1 + '/' + h, cos: l2 + '/' + h, tan: l1 + '/' + l2, cot: l2 + '/' + l1 };
+        var given = pick(['sin', 'cos']);
+        var ask = pick(['sin', 'cos', 'tan', 'cot'].filter(function (k) { return k !== given; }));
+        var other = given === 'sin' ? 'cos' : 'sin', gl = given === 'sin' ? l1 : l2, ol = given === 'sin' ? l2 : l1;
+        var ex = 'Từ sin²α + cos²α = 1: ' + other + '²α = 1 − (' + gl + '/' + h + ')² = ' + (h * h - gl * gl) + '/' + (h * h) + ' = (' + ol + '/' + h + ')², nên ' + other + ' α = ' + ol + '/' + h + ' (α nhọn).';
+        if (ask === 'tan') ex += '<br>tan α = sin α / cos α = <b>' + val.tan + '</b>.';
+        else if (ask === 'cot') ex += '<br>cot α = cos α / sin α = <b>' + val.cot + '</b>.';
+        else ex += '<br>Vậy ' + ask + ' α = <b>' + val[ask] + '</b>.';
+        return build('Hệ thức cơ bản', 'Cho góc nhọn α có ' + given + ' α = ' + val[given] + '. Tính ' + ask + ' α.', '', val[ask], [val.sin, val.cos, val.tan, val.cot, h + '/' + l1, h + '/' + l2], ex);
+      }
+      if (mode === 2) {
+        var a = R(15, 75);
+        return build('Hệ thức cơ bản', 'Giá trị của biểu thức A = sin²' + a + '° + cos²' + a + '° + tan ' + a + '°·cot ' + a + '° là:', '', '2', ['0', '1', '3', '1/2'],
+          'sin²α + cos²α = 1 và tan α·cot α = 1 nên A = 1 + 1 = <b>2</b>.');
+      }
+      var b = R(15, 75), up = Math.random() < 0.5;
+      var cor = up ? 'tan ' + b + '°' : 'cot ' + b + '°';
+      return build('Hệ thức cơ bản', 'Biểu thức ' + (up ? 'sin ' + b + '°/cos ' + b + '°' : 'cos ' + b + '°/sin ' + b + '°') + ' bằng:', '', cor,
+        ['tan ' + b + '°', 'cot ' + b + '°', 'sin ' + b + '°·cos ' + b + '°', '1'],
+        'Theo hệ thức: tan α = sin α / cos α và cot α = cos α / sin α. Vậy biểu thức bằng <b>' + cor + '</b>.');
+    },
+    side: function () {
+      var beta = pick([20, 25, 35, 40, 50, 55, 65, 70]), len = R(6, 20);
+      var s = trig('sin', beta), c = trig('cos', beta), tn = trig('tan', beta);
+      var C = [
+        { known: 'bc', ask: 'ac', r: len * s, w: [len * c, len * tn, len / s], f: 'AC = BC · sin B', n: len + ' · sin ' + beta + '°' },
+        { known: 'bc', ask: 'ab', r: len * c, w: [len * s, len / c, len * tn], f: 'AB = BC · cos B', n: len + ' · cos ' + beta + '°' },
+        { known: 'ab', ask: 'ac', r: len * tn, w: [len / tn, len * s, len * c], f: 'AC = AB · tan B', n: len + ' · tan ' + beta + '°' },
+        { known: 'ac', ask: 'ab', r: len / tn, w: [len * tn, len * c, len * s], f: 'AB = AC · cot B = AC / tan B', n: len + ' / tan ' + beta + '°' },
+        { known: 'ac', ask: 'bc', r: len / s, w: [len * s, len * c, len / c], f: 'BC = AC / sin B', n: len + ' / sin ' + beta + '°' },
+        { known: 'ab', ask: 'bc', r: len / c, w: [len * c, len * s, len / s], f: 'BC = AB / cos B', n: len + ' / cos ' + beta + '°' }
+      ];
+      var cs = pick(C), K = cs.known.toUpperCase(), Q = cs.ask.toUpperCase();
+      var fo = { shape: beta, arc: { at: 'B', label: beta + '°' } };
+      fo[cs.known] = len + ' cm'; fo[cs.ask] = '?';
+      var ws = cs.w.concat([cs.r * 1.2, cs.r * 0.8]).map(function (x) { return f1(x) + ' cm'; });
+      return build('Hệ thức cạnh và góc', 'Cho tam giác ABC vuông tại A, ' + K + ' = ' + len + ' cm, góc B = ' + beta + '°. Tính ' + Q + ' (làm tròn đến hàng phần mười).',
+        triFig(fo), f1(cs.r) + ' cm', ws,
+        cs.f + ' = ' + cs.n + ' ≈ <b>' + f1(cs.r) + ' cm</b>.<br>Dùng máy tính bỏ túi, để chế độ độ.');
+    },
+    angle: function () {
+      var type = pick(['tan', 'sin', 'cos']), O, A, H, ang, fo = { arc: { at: 'B', label: '?' } }, fml, ratio;
+      if (type === 'tan') {
+        O = R(3, 12); do { A = R(3, 12); } while (A === O);
+        ang = Math.atan(O / A) / RAD; ratio = O / A; fo.ac = O + ' cm'; fo.ab = A + ' cm'; fml = 'tan B = AC/AB = ' + O + '/' + A;
+      } else if (type === 'sin') {
+        H = R(8, 16); O = R(3, H - 3);
+        ang = Math.asin(O / H) / RAD; ratio = O / H; fo.ac = O + ' cm'; fo.bc = H + ' cm'; fml = 'sin B = AC/BC = ' + O + '/' + H;
+      } else {
+        H = R(8, 16); A = R(3, H - 3);
+        ang = Math.acos(A / H) / RAD; ratio = A / H; fo.ab = A + ' cm'; fo.bc = H + ' cm'; fml = 'cos B = AB/BC = ' + A + '/' + H;
+      }
+      fo.shape = ang;
+      var ans = Math.round(ang);
+      var given = (fo.ac ? 'AC = ' + fo.ac : '') + (fo.ac && fo.ab ? ', ' : '') + (fo.ab ? 'AB = ' + fo.ab : '') + (fo.bc ? (fo.ac || fo.ab ? ', ' : '') + 'BC = ' + fo.bc : '');
+      return build('Tìm góc nhọn', 'Cho tam giác ABC vuông tại A, ' + given + '. Tính số đo góc B (làm tròn đến độ).', triFig(fo), ans + '°',
+        degs([90 - ans, ans + 6, ans - 6, ans + 10, ans - 10]),
+        fml + ' ≈ ' + f2(ratio) + '.<br>Dùng máy tính (shift ' + type + ') được B ≈ <b>' + ans + '°</b>.');
+    },
+    ramp: function () {
+      var L = R(20, 60), a = pick([12, 15, 18, 20]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), h = L * s;
+      return build('Ứng dụng', 'Xe rác leo một đoạn dốc dài ' + L + ' m, dốc nghiêng ' + a + '° so với mặt phẳng ngang. Tính độ cao của đỉnh dốc so với chân dốc (làm tròn đến hàng phần mười của mét).',
+        triFig({ shape: a, bc: L + ' m', ac: 'h = ?', arc: { at: 'B', label: a + '°' } }), f1(h) + ' m',
+        [L * c, L * tn, L / s, h * 1.2, h * 0.8].map(function (x) { return f1(x) + ' m'; }),
+        'Đoạn dốc là cạnh huyền BC = ' + L + ' m, độ cao là cạnh đối AC của góc B = ' + a + '°.<br>h = BC · sin B = ' + L + ' · sin ' + a + '° ≈ <b>' + f1(h) + ' m</b>.');
+    },
+    ben: function () {
+      var L = pick([3, 4, 5]), a = pick([30, 35, 40, 50, 55]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), h = L * s;
+      return build('Ứng dụng', 'Ben của một xe tải chở rác dài ' + L + ' m. Khi đổ rác, ben được nâng lên nghiêng ' + a + '° so với mặt xe. Tính độ cao của đầu ben so với mặt xe (làm tròn đến hàng phần mười của mét).',
+        triFig({ shape: a, bc: 'ben ' + L + ' m', ac: 'h = ?', arc: { at: 'B', label: a + '°' } }), f1(h) + ' m',
+        [L * c, L * tn, L / s, h * 1.2, h * 0.8].map(function (x) { return f1(x) + ' m'; }),
+        'Ben là cạnh huyền BC = ' + L + ' m, độ cao đầu ben là cạnh đối AC của góc ' + a + '°.<br>h = BC · sin B = ' + L + ' · sin ' + a + '° ≈ <b>' + f1(h) + ' m</b>.');
+    },
+    crane: function () {
+      var L = R(5, 9), a = pick([50, 55, 60, 65, 70]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), h = L * s;
+      return build('Ứng dụng', 'Cần cẩu của xe gom rác dài ' + L + ' m, dựng nghiêng ' + a + '° so với phương ngang. Đầu cần cao hơn chân cần bao nhiêu mét (làm tròn đến hàng phần mười)?',
+        triFig({ shape: a, bc: 'cần ' + L + ' m', ac: 'h = ?', arc: { at: 'B', label: a + '°' } }), f1(h) + ' m',
+        [L * c, L * tn, L / s, h * 1.2, h * 0.8].map(function (x) { return f1(x) + ' m'; }),
+        'Cần cẩu là cạnh huyền BC = ' + L + ' m, độ cao là cạnh đối AC của góc ' + a + '°.<br>h = BC · sin B = ' + L + ' · sin ' + a + '° ≈ <b>' + f1(h) + ' m</b>.');
+    },
+    ladder: function () {
+      var L = R(3, 6), a = pick([60, 65, 70, 75]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), x = L * c;
+      return build('Ứng dụng', 'Một chiếc thang dài ' + L + ' m dựa vào tường, tạo với mặt đất góc ' + a + '°. Chân thang cách chân tường bao nhiêu mét (làm tròn đến hàng phần mười)?',
+        triFig({ shape: a, bc: 'thang ' + L + ' m', ab: 'x = ?', arc: { at: 'B', label: a + '°' } }), f1(x) + ' m',
+        [L * s, L * tn, L / c, x * 1.2, x * 0.8].map(function (v) { return f1(v) + ' m'; }),
+        'Thang là cạnh huyền BC = ' + L + ' m, khoảng cách cần tìm là cạnh kề AB của góc ' + a + '°.<br>x = BC · cos B = ' + L + ' · cos ' + a + '° ≈ <b>' + f1(x) + ' m</b>.');
+    },
+    shadow: function () {
+      var d = R(5, 12), a = pick([30, 35, 40, 50, 55, 60]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), h = d * tn;
+      return build('Ứng dụng', 'Một cột đèn đường có bóng trên mặt đất dài ' + d + ' m khi tia nắng hợp với mặt đất góc ' + a + '°. Tính chiều cao cột đèn (làm tròn đến hàng phần mười của mét).',
+        triFig({ shape: a, ab: 'bóng ' + d + ' m', ac: 'h = ?', arc: { at: 'B', label: a + '°' } }), f1(h) + ' m',
+        [d / tn, d * s, d * c, h * 1.2, h * 0.8].map(function (v) { return f1(v) + ' m'; }),
+        'Bóng là cạnh kề AB = ' + d + ' m, chiều cao cột là cạnh đối AC của góc ' + a + '°.<br>h = AB · tan B = ' + d + ' · tan ' + a + '° ≈ <b>' + f1(h) + ' m</b>.');
+    },
+    elev: function () {
+      var H = pick([9, 12, 15, 18, 21]), a = pick([30, 35, 40, 50, 55, 60]), s = trig('sin', a), c = trig('cos', a), tn = trig('tan', a), d = H / tn;
+      return build('Ứng dụng', 'Từ cửa sổ cao ' + H + ' m so với mặt đất, người ta nhìn thấy một thùng rác dưới đất với góc hạ ' + a + '° (tức góc nâng từ thùng rác nhìn lên cửa sổ là ' + a + '°). Tính khoảng cách từ thùng rác đến chân tòa nhà (làm tròn đến hàng phần mười của mét).',
+        triFig({ shape: a, ac: H + ' m', ab: 'd = ?', arc: { at: 'B', label: a + '°' } }), f1(d) + ' m',
+        [H * tn, H * s, H / s, d * 1.2, d * 0.8].map(function (v) { return f1(v) + ' m'; }),
+        'Góc hạ bằng góc nâng (so le trong). Trong tam giác vuông, cạnh đối AC = ' + H + ' m, cần tìm cạnh kề AB.<br>d = AC / tan B = ' + H + ' / tan ' + a + '° ≈ <b>' + f1(d) + ' m</b>.');
+    },
+    slope: function () {
+      var L = pick([30, 40, 50, 60]), a0 = R(6, 18), H = Math.max(3, Math.round(L * Math.sin(a0 * RAD)));
+      var ang = Math.asin(H / L) / RAD, ans = Math.round(ang);
+      return build('Ứng dụng', 'Một đoạn đường dốc dài ' + L + ' m, đỉnh dốc cao hơn chân dốc ' + H + ' m. Tính góc dốc so với mặt phẳng ngang (làm tròn đến độ).',
+        triFig({ shape: ang, bc: L + ' m', ac: H + ' m', arc: { at: 'B', label: '?' } }), ans + '°',
+        degs([Math.round(Math.atan(H / L) / RAD), Math.round(Math.acos(H / L) / RAD), ans + 3, ans - 3, ans + 5]),
+        'Đoạn dốc là cạnh huyền BC = ' + L + ' m, độ cao là cạnh đối AC = ' + H + ' m.<br>sin B = AC/BC = ' + H + '/' + L + ' ≈ ' + f2(H / L) + '.<br>Dùng máy tính (shift sin) được góc dốc ≈ <b>' + ans + '°</b>.');
+    }
+  };
+  var MPOOL = [
+    ['def', 'special', 'comp', 'compare'],
+    ['ident', 'side', 'angle'],
+    ['ramp', 'ben', 'crane', 'ladder', 'shadow', 'elev', 'slope']
+  ];
+
+  function newMathQ() {
+    var pool = MPOOL[Math.min(G.round, MPOOL.length - 1)];
+    var cand = pool.filter(function (k) { return G.m.used.indexOf(k) < 0; });
+    if (!cand.length) cand = pool;
+    var k = pick(cand);
+    G.m.used.push(k);
+    var q = GEN[k]();
+    q.gen = k;
+    return q;
+  }
+  function startMath() {
+    state = 'math'; busy = false;
+    G.m = { n: 2, idx: 0, right: 0, q: null, answered: false, x2: false, hinted: false, used: [] };
+    tray.innerHTML = ''; cards = []; sel = null; updateDim();
+    ovMath.hidden = false;
+    banner('Trạm toán', 'Câu hỏi lượng giác lớp 9');
+    showMathQ();
+  }
+  function showMathQ() {
+    var m = G.m;
+    m.q = newMathQ(); m.answered = false; m.x2 = false; m.hinted = false;
+    $('mqTag').textContent = 'Trạm toán · Câu ' + (m.idx + 1) + '/' + m.n;
+    $('mqTopic').textContent = m.q.topic;
+    $('mqText').innerHTML = m.q.text;
+    $('mqFig').innerHTML = m.q.fig || '';
+    $('mqOpts').innerHTML = m.q.opts.map(function (o, i) {
+      return '<button type="button" class="mq-opt" data-i="' + i + '"><i>' + (i + 1) + '</i><span>' + esc(o) + '</span></button>';
+    }).join('');
+    $('mqRes').hidden = true; $('mqNext').hidden = true;
+    ovMath.scrollTop = 0;
+    renderAll();
+  }
+  function answerMath(i) {
+    var m = G && G.m;
+    if (state !== 'math' || !m || m.answered) return;
+    var q = m.q, btns = [].slice.call($('mqOpts').children);
+    if (i < 0 || i >= btns.length || btns[i].classList.contains('dim')) return;
+    m.answered = true; G.mathTotal++;
+    var ok = i === q.ans, head;
+    btns.forEach(function (b, j) { b.disabled = true; if (j === q.ans) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+    if (ok) {
+      var pts = (m.hinted ? 10 : 20) * (m.x2 ? 2 : 1);
+      G.score += pts; G.mathRight++; m.right++;
+      head = 'Chính xác! +' + pts + ' điểm'; SFX.good();
+    } else {
+      var lost = G.hearts > 1;
+      if (lost) G.hearts--;
+      head = lost ? 'Chưa đúng, mất 1 tim' : 'Chưa đúng, bạn giữ lại tim cuối cùng (câu toán không làm bạn thua)';
+      SFX.bad();
+    }
+    var res = $('mqRes');
+    res.className = 'mq-res ' + (ok ? 'ok' : 'no');
+    res.innerHTML = '<b class="t">' + head + '</b>' + q.explain;
+    res.hidden = false;
+    var nx = $('mqNext');
+    nx.textContent = m.idx + 1 < m.n ? 'Câu tiếp theo' : 'Hoàn thành trạm toán';
+    nx.hidden = false; nx.focus();
+    renderAll();
+  }
+  function mathNext() {
+    var m = G && G.m;
+    if (state !== 'math' || !m || !m.answered) return;
+    SFX.click();
+    if (m.idx + 1 < m.n) { m.idx++; showMathQ(); return; }
+    G.dots[ROUNDS[G.round]] = m.right === m.n ? 'done' : 'bad';
+    ovMath.hidden = true;
+    roundEnd();
+  }
+  function useMathPower(k) {
+    var m = G.m;
+    if (k === 'hint') {
+      var btns = [].slice.call($('mqOpts').children), wrongIdx = [];
+      btns.forEach(function (b, j) { if (j !== m.q.ans) wrongIdx.push(j); });
+      shuf(wrongIdx).slice(0, 2).forEach(function (j) { btns[j].classList.add('dim'); btns[j].disabled = true; });
+      m.hinted = true;
+      $('mqTag').textContent += ' · Gợi ý (còn 10 điểm)';
+    } else if (k === 'skip') {
+      showMathQ();
+    } else if (k === 'x2') {
+      m.x2 = true;
+      $('mqTag').textContent += ' · ×2 điểm';
+    }
+  }
+  $('mqOpts').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.mq-opt') : null;
+    if (b && !b.disabled) answerMath(parseInt(b.dataset.i, 10));
+  });
+  $('mqNext').addEventListener('click', mathNext);
+
+  /* Sổ tay công thức */
+  $('notesSide').innerHTML = NOTES_HTML;
+  $('notesBody').innerHTML = NOTES_HTML;
+  function openNotes() { ovNotes.hidden = false; SFX.click(); $('notesClose').focus(); }
+  function closeNotes() { ovNotes.hidden = true; }
+  $('notesBtn').addEventListener('click', function () { if (ovNotes.hidden) openNotes(); else closeNotes(); });
+  $('notesClose').addEventListener('click', closeNotes);
+
+  /* ---------- Cuối vòng ---------- */
+  function roundEnd() {
+    state = 'prompt';
+    var finalRound = G.round + 1 >= ROUNDS.length;
+    G.score += 10;
+    var reward = pickWeighted(POWERS.map(function (p) { return { k: p.k, w: REWARD_W[p.k] }; }));
+    var pw = POWERS.filter(function (p) { return p.k === reward.k; })[0];
+    G.powers[pw.k]++;
+    renderAll();
+    $('roundTitle').textContent = 'Hoàn thành vòng ' + (G.round + 1) + '!';
+    $('roundBonus').textContent = '+10 điểm hoàn thành vòng. Trạm toán: đúng ' + G.m.right + '/' + G.m.n + ' câu.';
+    var rw = '<div class="rw">' + iconUse(pw.icon) + '<span>Nhận thêm 1 quyền năng: ' + pw.name + '</span></div>';
+    if (G.m && G.m.right === G.m.n) { G.powers.shield++; rw += '<div class="rw">' + iconUse('i-shield') + '<span>Đúng cả 2 câu toán: thêm 1 Khiên</span></div>'; renderAll(); }
+    $('roundReward').innerHTML = rw;
+    $('roundBtn').textContent = finalRound ? 'Xem kết quả' : 'Xem sự kiện vòng tiếp theo';
+    ovRound.hidden = false; SFX.gift();
+    emit(W / 2, H * 0.3, 40, { angle: -Math.PI / 2, spread: 3, speed: 330, g: 480, life: 1.6, size: 5, colors: ['#ffd23f', '#ff6b9d', '#4cc9f0', '#fff', '#8ae65c'], shape: 'r' });
+    $('roundBtn').focus();
+  }
+  function showEvent() {
+    ovRound.hidden = true;
+    var idx; do { idx = Math.floor(Math.random() * EVENTS.length); } while (idx === lastEv && EVENTS.length > 1);
+    lastEv = idx; eventDef = EVENTS[idx];
+    $('evIco').className = 'big-ico land'; $('evIco').innerHTML = iconUse(eventDef.icon);
+    $('evName').textContent = eventDef.name; $('evDesc').textContent = eventDef.desc;
+    $('evChips').innerHTML = (eventDef.fx || []).map(function (p) {
+      var d = FXDEF[p[0]];
+      return '<span class="fxc" title="' + esc(d.desc) + '">' + iconUse(d.icon) + esc(d.name) + '<em>' + p[1] + '</em></span>';
+    }).join('');
+    $('evShield').hidden = G.powers.shield <= 0;
+    $('evShield').textContent = 'Dùng Khiên chặn sự kiện (còn ' + G.powers.shield + ')';
+    ovEvent.hidden = false; SFX.curse(); shake();
+    $('evAccept').focus();
+  }
+  function applyEvent(ev) {
+    (ev.fx || []).forEach(function (p) { addFx(p[0], p[1]); });
+    if (ev.score) G.score = Math.max(0, G.score + ev.score);
+    if (ev.lose) loseRandomPower(ev.lose);
+    if (ev.heart) G.hearts = Math.max(1, G.hearts - ev.heart);
+  }
+  function resolveEvent(useShield) {
+    SFX.click();
+    if (useShield) { G.powers.shield--; toast('Khiên đã chặn sự kiện: ' + eventDef.name, 'good', 2.6); SFX.power(); }
+    else { applyEvent(eventDef); SFX.bad(); }
+    ovEvent.hidden = true;
+    G.round++; startRound();
+  }
+
+  /* ---------- Kết thúc ---------- */
+  function endGame(win) {
+    state = 'over'; busy = false; dr = null;
+    tray.innerHTML = ''; cards = []; sel = null; nextBtn.hidden = true;
+    truck.classList.remove('moving');
+    ovCurse.hidden = true; ovRound.hidden = true; ovEvent.hidden = true; ovMath.hidden = true;
+    var total = G.correct + G.wrong, acc = total ? Math.round(G.correct / total * 100) : 0;
+    var stars = 0;
+    if (win) { stars = 1; if (G.hearts >= Math.ceil(G.maxH / 2)) stars++; if (G.mathTotal && G.mathRight >= G.mathTotal - 1) stars++; }
+    var isBest = G.score > best;
+    if (isBest) { best = G.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
+    $('endTitle').textContent = win ? 'Hoàn thành!' : 'Hết tim!';
+    $('endSub').textContent = (win ? 'Phố đã sạch bóng nhờ bạn.' : 'Xe rác cần nghỉ một chút. Thử lại nhé.') + (isBest && G.score > 0 ? ' Kỷ lục mới: ' + best + ' điểm!' : ' Kỷ lục hiện tại: ' + best + ' điểm.');
+    $('endScore').textContent = G.score; $('endOk').textContent = G.correct + '/' + total;
+    $('endHearts').textContent = G.hearts; $('endMath').textContent = G.mathRight + '/' + G.mathTotal;
+    var els = $('stars').children;
+    for (var i = 0; i < 3; i++) {
+      els[i].classList.remove('on'); void els[i].getBoundingClientRect();
+      els[i].style.setProperty('--sd', (0.4 + i * 0.28) + 's');
+      if (i < stars) els[i].classList.add('on');
+    }
+    ovEnd.hidden = false;
+    if (win) {
+      SFX.win();
+      emit(W / 2, H * 0.28, 70, { angle: -Math.PI / 2, spread: 3.2, speed: 400, g: 480, life: 2.2, size: 5, colors: ['#ffd23f', '#ff6b9d', '#4cc9f0', '#fff', '#8ae65c'], shape: 'r' });
+    } else { SFX.lose(); shake(); }
+    renderAll();
+    $('againBtn').focus();
+  }
+
+  /* ---------- Quyền năng ---------- */
+  function usePower(k) {
+    if (!canUse(k)) return;
+    G.powers[k]--; SFX.power();
+    if (state === 'math') { useMathPower(k); renderAll(); return; }
+    if (k === 'hint') {
+      var wrongs = BIN_KEYS.filter(function (b) { return b !== sel.item.bin; });
+      sel.hintBin = wrongs[Math.floor(Math.random() * wrongs.length)];
+      sel.hinted = true;
+      var m = sel.el.querySelector('.mat'); m.textContent = 'Chất liệu: ' + sel.item.mat; m.hidden = false;
+      updateDim();
+      toast('Gợi ý: không phải ' + BIN[sel.hintBin].title.toLowerCase() + '. Món này chỉ còn 5 điểm.', '', 2.8);
+    } else if (k === 'skip') {
+      var ex = cards.map(function (c) { return c.item.name; });
+      var it = pickItem(ex);
+      sel.item = it; sel.hinted = false; sel.hintBin = null;
+      sel.el.innerHTML = cardHTML(it); sel.el.setAttribute('aria-label', it.name);
+      refreshCardFx(); updateDim();
+      toast('Đã đổi sang món rác khác', '', 1.6);
+    } else if (k === 'x2') {
+      G.x2 = true; toast('Điểm đống rác này được nhân đôi!', 'good', 2);
+    } else if (k === 'cleanse') {
+      G.fx = []; applyBins(false); refreshCardFx();
+      emit(W / 2, H * 0.35, 30, { speed: 280, g: 0, drag: 1.6, life: 1, size: 4, colors: ['#fff', '#bff0cf', '#ffe27a'], shape: 's' });
+      toast('Đã xóa mọi hiệu ứng bất lợi', 'good', 2);
+    }
+    renderAll();
+  }
+
+  /* ---------- Kéo thả ---------- */
+  function cardOf(el) { for (var i = 0; i < cards.length; i++) if (cards[i].el === el) return cards[i]; return null; }
+  tray.addEventListener('pointerdown', function (e) {
+    if (state !== 'sorting' || busy) return;
+    var el = e.target.closest ? e.target.closest('.card') : null;
+    var c = el && cardOf(el);
+    if (!c || c.done) return;
+    e.preventDefault();
+    selectCard(c);
+    drag = { c: c, sx: e.clientX, sy: e.clientY, bx: c.tx, by: c.ty, moved: false, pid: e.pointerId };
+    el.classList.add('drag'); el.style.transition = 'none';
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  tray.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    drag.c.tx = drag.bx + dx; drag.c.ty = drag.by + dy;
+    applyT(drag.c, 1.06);
+    setHover(drag.moved ? binAtPoint(e.clientX, e.clientY) : null);
+  });
+  function endDrag(e, cancelled) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag, c = d.c;
+    drag = null; setHover(null);
+    c.el.classList.remove('drag');
+    var b = (!cancelled && d.moved) ? binAtPoint(e.clientX, e.clientY) : null;
+    if (b && state === 'sorting' && !busy) { sortCard(c, b.dataset.bin); return; }
+    if (d.moved) {
+      c.tx = d.bx; c.ty = d.by;
+      c.el.style.transition = 'transform .25s cubic-bezier(.3,1.4,.5,1)';
+      applyT(c, 0);
+      later(.3, function () { c.el.style.transition = ''; });
+    } else { c.el.style.transition = ''; applyT(c, 0); }
+  }
+  tray.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  tray.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+  tray.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      var el = e.target.closest ? e.target.closest('.card') : null, c = el && cardOf(el);
+      if (c && !c.done && state === 'sorting' && !busy) { e.preventDefault(); selectCard(c); }
+    }
+  });
+
+  /* ---------- Toàn màn hình (chỉ khối trò chơi) ---------- */
+  var ICON_EXP = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#e-expand"/></svg>';
+  var ICON_CMP = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#e-compress"/></svg>';
+  function nativeFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function paintFull() {
+    var on = gameEl.classList.contains('full');
+    fullBtn.innerHTML = on ? ICON_CMP : ICON_EXP;
+    fullBtn.setAttribute('aria-label', on ? 'Thoát toàn màn hình (phím F)' : 'Bật toàn màn hình (phím F)');
+    setTimeout(measure, 80); setTimeout(measure, 350);
+  }
+  function setFull(on) {
+    gameEl.classList.toggle('full', on);
+    if (on) window.scrollTo(0, 0);
+    paintFull();
+  }
+  function toggleFull() {
+    if (gameEl.classList.contains('full')) {
+      if (nativeFsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+      setFull(false);
+    } else {
+      setFull(true);
+      var req = gameEl.requestFullscreen || gameEl.webkitRequestFullscreen;
+      if (req) { try { var p = req.call(gameEl); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    }
+  }
+  function onFsChange() { if (!nativeFsEl() && gameEl.classList.contains('full')) setFull(false); }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  paintFull();
+
+  /* ---------- Cài đặt độ khó và sự kiện ---------- */
+  function renderDiff() {
+    var box = $('segD');
+    box.innerHTML = Object.keys(DIFF).map(function (k) {
+      return '<button type="button" role="radio" aria-checked="' + (k === diff ? 'true' : 'false') + '" data-d="' + k + '">' + DIFF[k].label + '<small>' + DIFF[k].hearts + ' tim</small></button>';
+    }).join('');
+    [].slice.call(box.children).forEach(function (b) {
+      b.addEventListener('click', function () {
+        diff = b.dataset.d;
+        try { localStorage.setItem('phan-loai-rac-xe-diff', diff); } catch (e) {}
+        [].slice.call(box.children).forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+        if (state === 'setup') renderHud();
+      });
+    });
+  }
+  renderDiff();
+
+  $('startBtn').addEventListener('click', startGame);
+  $('startFullBtn').addEventListener('click', function () { if (!gameEl.classList.contains('full')) toggleFull(); startGame(); });
+  $('againBtn').addEventListener('click', startGame);
+  $('homeBtn').addEventListener('click', function () { SFX.click(); openSetup(); });
+  $('acceptBtn').addEventListener('click', function () { resolveCurse(false); });
+  $('shieldBtn').addEventListener('click', function () { resolveCurse(true); });
+  $('roundBtn').addEventListener('click', function () {
+    SFX.click();
+    if (G.round + 1 >= ROUNDS.length) { ovRound.hidden = true; endGame(true); } else showEvent();
+  });
+  $('evAccept').addEventListener('click', function () { resolveEvent(false); });
+  $('evShield').addEventListener('click', function () { resolveEvent(true); });
+  nextBtn.addEventListener('click', function () { if (state === 'between') { SFX.click(); proceedPile(); } });
+  $('powers').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.pw') : null;
+    if (b && !b.disabled) usePower(b.dataset.k);
+  });
+  binEls.forEach(function (b) { b.addEventListener('click', function () { sortSelected(b.dataset.bin); }); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; ensureAudio(); paintSound(); SFX.click();
+    try { localStorage.setItem('phan-loai-rac-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  });
+  fullBtn.addEventListener('click', toggleFull);
+  $('menuBtn').addEventListener('click', function () {
+    if (state === 'setup') return;
+    if (state === 'over') { openSetup(); return; }
+    ovConfirm.hidden = false; $('noBtn').focus();
+  });
+  $('yesBtn').addEventListener('click', function () { SFX.click(); openSetup(); });
+  $('noBtn').addEventListener('click', function () { ovConfirm.hidden = true; });
+  document.addEventListener('keydown', function (e) {
+    var map = { '1': 'organic', '2': 'recycle', '3': 'inorganic' };
+    if (e.key === 'Escape' && !ovNotes.hidden) { closeNotes(); return; }
+    if (state === 'math' && ovConfirm.hidden && ovNotes.hidden && /^[1-4]$/.test(e.key)) { answerMath(parseInt(e.key, 10) - 1); return; }
+    if (map[e.key] && state === 'sorting' && ovConfirm.hidden) { sortSelected(map[e.key]); return; }
+    if ((e.key === 'h' || e.key === 'H') && ovConfirm.hidden) { usePower('hint'); return; }
+    if (e.key === 'f' || e.key === 'F') { toggleFull(); return; }
+    if (e.key === 'Escape' && gameEl.classList.contains('full') && !nativeFsEl()) setFull(false);
+  });
+
+  /* ---------- Vòng lặp ---------- */
+  var lastTs = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+    lastTs = ts;
+    runTimers(dt);
+    if (state === 'driving' && dr) stepDrive(dt);
+    if (state === 'sorting' && hasFx('jitter') && !RM) {
+      jt += dt;
+      if (jt > 0.06) {
+        jt = 0;
+        cards.forEach(function (c) {
+          if (c.done || c.fly) return;
+          c.jx = (Math.random() - 0.5) * 10; c.jy = (Math.random() - 0.5) * 10;
+          applyT(c, drag && drag.c === c ? 1.06 : 0);
+        });
+      }
+    }
+    stepParts(dt);
+  }
+
+  /* ---------- Khởi động ---------- */
+  showFact(0); measure(); renderAll();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
