@@ -1,0 +1,1215 @@
+<title>Phân loại rác</title>
+<meta name="claude:search" content="Trò chơi tập thể phân loại rác trên một màn hình, chơi theo lượt và không tính giờ. Xe rác chạy trên đường, dừng trước đống rác, người chơi chọn thùng rác hữu cơ, rác tái chế hoặc rác vô cơ. Có quyền năng gợi ý, bẫy, bỏ qua, nhân đôi điểm, khiên và bảng điểm. Nền xanh lá.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+  /* Bố cục: thanh lượt chơi, sân chơi (cảnh đường phố có xe rác ở trên, ba thùng ở dưới), hàng quyền năng; cột bên là bảng điểm, hướng dẫn quyền năng và bảng phân loại. */
+  :root {
+    --bg: #1c8a4b;
+    --bg-deep: #0f5c31;
+    --card: #f4fbf3;
+    --ink: #12301f;
+    --muted: #4a6a56;
+    --green-bin: #2e8b57;
+    --blue: #1f6fc2;
+    --grey: #5b6670;
+    --amber: #f2b705;
+    --good: #1b9a4a;
+    --bad: #d04a36;
+    --display: "Baloo 2", "Nunito", system-ui, sans-serif;
+    --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --cw: 112px;
+    --tw: 200px;
+    --pw: 92px;
+    color-scheme: light;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background: radial-gradient(120% 70% at 15% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-color: var(--bg);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    padding-block: 14px 30px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button, input { font: inherit; color: inherit; }
+  .app { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .ic { width: 22px; height: 22px; flex: none; }
+
+  /* Thanh trên cùng */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--card); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+  .logo svg { width: 32px; height: 32px; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: 1.8rem; line-height: 1; margin: 0; color: #fff; }
+  .tag { margin: 3px 0 0; color: #d6f5df; font-weight: 700; font-size: .85rem; }
+  .tools { display: flex; gap: 8px; flex: none; }
+  .icon-btn { width: 46px; height: 46px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.22); transition: transform .1s, box-shadow .1s; }
+  .icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
+  .icon-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .icon-btn svg { width: 24px; height: 24px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (min-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr) 330px; } }
+  .game { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+  /* Thanh lượt chơi */
+  .turnbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--card); border-radius: 16px; padding: 8px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.2); min-height: 60px; }
+  .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .who small { display: block; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .who b { display: block; font-family: var(--display); font-size: 1.4rem; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--pc, #999); color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+  .avatar.sm { width: 28px; height: 28px; font-size: .95rem; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bdg { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 800; border-radius: 999px; padding: 4px 10px; animation: fadeIn .35s; }
+  .bdg svg { width: 14px; height: 14px; }
+  .bdg.trap { background: #ffe3d6; color: #a63c10; }
+  .bdg.x2 { background: #fff0b8; color: #7a5a00; }
+  .bdg.danger { background: #fbd5d0; color: #a3281a; }
+
+  /* Sân chơi */
+  .stage { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; border-radius: 24px; background: #8fdcab;
+    height: clamp(520px, calc(100vh - 270px), 720px);
+    height: clamp(520px, calc(100svh - 270px), 720px);
+    box-shadow: 0 8px 0 rgba(0,0,0,.24); }
+  .scene { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: linear-gradient(180deg, #bdeccd 0%, #8fdcab 62%, #6bcb90 100%); }
+  #sceneSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sun { position: absolute; top: 14px; right: 22px; width: 70px; height: 70px; }
+  .sun::before { content: ""; position: absolute; inset: -30px; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255,240,150,.6) 0 8deg, transparent 8deg 24deg);
+    -webkit-mask: radial-gradient(circle, transparent 34%, #000 36%, transparent 70%); mask: radial-gradient(circle, transparent 34%, #000 36%, transparent 70%);
+    animation: spin 40s linear infinite; }
+  .sun::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7c2, #ffd84a); box-shadow: 0 0 24px 8px rgba(255,230,120,.6); }
+  .cloud { position: absolute; left: -160px; width: 100px; height: 28px; border-radius: 40px; background: rgba(255,255,255,.88); animation: drift var(--d) linear infinite; animation-delay: var(--dl); }
+  .cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+  .cloud::before { width: 42px; height: 42px; left: 14px; top: -20px; }
+  .cloud::after { width: 30px; height: 30px; left: 52px; top: -12px; }
+
+  .truck { position: absolute; left: 0; bottom: 20px; width: var(--tw); z-index: 3; }
+  .truck svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .wheel { transform-box: fill-box; transform-origin: center; }
+  .truck.moving { animation: truckBounce .34s ease-in-out infinite; }
+  .truck.moving .wheel { animation: wheelSpin .45s linear infinite; }
+  .pile { position: absolute; left: 0; bottom: 22px; width: var(--pw); z-index: 2; }
+  .pile[hidden] { display: none; }
+  .pile-in { transform-origin: 50% 100%; }
+  .pile svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pile.open .q { display: none; }
+  .pile.open .pile-in { animation: pileWobble 1.6s ease-in-out infinite; }
+
+  /* Món rác hiện lên */
+  .tray { position: absolute; left: 0; right: 0; top: 64px; z-index: 8; display: flex; justify-content: center; gap: 10px; padding: 0 10px; pointer-events: none; }
+  .card { position: relative; pointer-events: auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 18px; }
+  .card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .card.drag { z-index: 9; cursor: grabbing; }
+  .card-in { width: var(--cw); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 7px; border-radius: 18px; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.16), 0 12px 22px rgba(0,0,0,.18); animation: cardIn .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d, 0s); transition: box-shadow .15s; }
+  .card.sel .card-in { box-shadow: 0 0 0 4px #ffd23f, 0 5px 0 rgba(0,0,0,.16), 0 12px 22px rgba(0,0,0,.18); }
+  .card.drag .card-in { box-shadow: 0 0 0 4px #ffd23f, 0 18px 30px rgba(0,0,0,.3); }
+  .card.wrong .card-in { animation: cardWrong .55s both; }
+  .art svg { display: block; width: calc(var(--cw) * .6); height: calc(var(--cw) * .6); pointer-events: none; }
+  .card strong { font-family: var(--display); font-size: .98rem; text-align: center; line-height: 1.1; pointer-events: none; }
+  .mat { display: block; font-style: normal; font-size: .7rem; font-weight: 800; color: #7a5a00; background: #fff2c9; border-radius: 8px; padding: 2px 6px; margin-top: 3px; text-align: center; pointer-events: none; }
+
+  /* Thùng rác */
+  .bins { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 22px 12px 12px; background: linear-gradient(180deg, #e8f4ea, #cfe5d3); border-top: 6px solid #b4d3ba; position: relative; z-index: 4; }
+  .bin { position: relative; border: 0; background: none; padding: 0; cursor: pointer; color: var(--t); min-width: 0; transition: transform .15s cubic-bezier(.3,1.6,.5,1), opacity .2s, filter .2s; }
+  .bin:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 12px; }
+  .bin .body { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 108px; padding: 14px 6px 10px; border-radius: 6px 6px 16px 16px; text-align: center;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.14) 14px 16px), var(--c);
+    box-shadow: 0 6px 0 rgba(0,0,0,.28), inset 0 -10px 0 rgba(0,0,0,.1); transition: box-shadow .15s; }
+  .lid { position: absolute; left: -5px; right: -5px; top: -14px; height: 16px; border-radius: 8px; background: var(--c); filter: brightness(.88); box-shadow: 0 2px 0 rgba(0,0,0,.2); transform-origin: 8% 100%; transition: transform .22s cubic-bezier(.3,1.5,.5,1); z-index: 1; }
+  .lid::after { content: ""; position: absolute; left: 50%; top: -5px; width: 26px; height: 7px; margin-left: -13px; border-radius: 4px 4px 0 0; background: inherit; }
+  .bin.open .lid { transform: rotate(-32deg) translateY(-2px); }
+  .bin.over { transform: translateY(-6px) scale(1.04); }
+  .bin.over .body { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 0 7px var(--c), 0 0 24px 8px rgba(255,255,255,.6); }
+  .bin.dim { opacity: .38; filter: grayscale(.7); }
+  .bin.bump { animation: bump .38s; }
+  .bin.bad { animation: shake .4s; }
+  .bin.reveal .body { animation: revealPulse .7s ease-in-out infinite alternate; }
+  .bin.reveal::after { content: "Đáp án"; position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 3; background: var(--good); color: #fff; font-weight: 800; font-size: .72rem; padding: 3px 10px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); white-space: nowrap; }
+  .key { position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.3); font-family: var(--display); font-weight: 700; font-size: .78rem; display: grid; place-items: center; }
+  .bico { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.92); display: grid; place-items: center; }
+  .bico svg { width: 30px; height: 30px; }
+  .bin b { font-family: var(--display); font-size: 1.05rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .bin small { font-size: .7rem; font-weight: 800; opacity: .94; line-height: 1.2; }
+  .green { --c: var(--green-bin); --t: #fff; }
+  .blue { --c: var(--blue); --t: #fff; }
+  .grey { --c: var(--grey); --t: #fff; }
+
+  /* Thông báo trên sân */
+  .toast { position: absolute; left: 50%; top: 10px; z-index: 13; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 16px; background: var(--card); font-weight: 800; font-size: .92rem; line-height: 1.3; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.2); opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(-8px); transition: opacity .2s, transform .2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.good { color: var(--good); }
+  .toast.bad { color: var(--bad); }
+  .banner { position: absolute; left: 50%; top: 84px; z-index: 12; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 2.3rem; line-height: 1.05; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.28); text-align: center; white-space: nowrap; max-width: 96%; opacity: 0; transform: translate(-50%, 0); }
+  .banner small { display: block; font-size: 1.05rem; color: #fff6b8; }
+  .banner.go { animation: banner 2s ease both; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+  .float { position: absolute; z-index: 9; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.3); animation: floatUp 1.1s ease-out forwards; }
+  .next { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 12; border: 0; cursor: pointer; padding: 14px 22px; border-radius: 18px; background: var(--good); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.3rem; box-shadow: 0 6px 0 rgba(0,0,0,.28); animation: nextPulse 1s ease-in-out infinite alternate; max-width: calc(100% - 24px); }
+  .next[hidden] { display: none; }
+  .next:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  /* Quyền năng */
+  .powers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 6px; }
+  .pw { position: relative; border: 0; background: var(--card); color: var(--ink); border-radius: 14px; padding: 9px 2px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: .8rem; box-shadow: 0 4px 0 rgba(0,0,0,.2); min-width: 0; transition: transform .1s; }
+  .pw svg { width: 26px; height: 26px; }
+  .pw .n { position: absolute; top: -8px; right: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: #fff; font-style: normal; display: grid; place-items: center; font-size: .78rem; padding: 0 5px; }
+  .pw[disabled] { opacity: .5; cursor: default; }
+  .pw:not([disabled]):hover { transform: translateY(-2px); }
+  .pw:not([disabled]):active { transform: translateY(2px); }
+  .pw.on { outline: 3px solid var(--amber); }
+  .pw:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* Màn phủ */
+  .overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgba(10,70,36,.78); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .overlay[hidden] { display: none; }
+  .panel { width: 100%; max-width: 440px; margin: auto; background: var(--card); border-radius: 20px; padding: 18px; box-shadow: 0 8px 0 rgba(0,0,0,.22); animation: panelIn .35s cubic-bezier(.3,1.4,.5,1); }
+  .panel.wide { max-width: 520px; }
+  .panel h2 { font-family: var(--display); margin: 0 0 6px; font-size: 1.7rem; line-height: 1.05; }
+  .panel p { margin: 0 0 10px; line-height: 1.45; }
+  .rules { margin: 0 0 12px; padding-left: 1.1em; line-height: 1.5; font-size: .92rem; }
+  .lbl { margin: 0 0 6px; font-weight: 800; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 0 12px; }
+  .seg button { border: 2px solid #b9dcc4; background: #fff; border-radius: 12px; padding: 8px 4px; font-weight: 800; cursor: pointer; }
+  .seg button[aria-checked="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+  .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .nm input { flex: 1; min-width: 0; border: 2px solid #b9dcc4; border-radius: 12px; padding: 7px 10px; background: #fff; font-weight: 700; }
+  .nm input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .go { display: block; width: 100%; border: 0; cursor: pointer; padding: 12px; border-radius: 14px; background: var(--good); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.2rem; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+  .go:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .go.ghost { background: #fff; color: var(--ink); border: 2px solid #b9dcc4; box-shadow: 0 4px 0 rgba(0,0,0,.12); margin-top: 10px; font-size: 1.05rem; padding: 9px; }
+  .go.warn { background: var(--bad); }
+  .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .small { font-size: .85rem; color: var(--muted); text-align: center; margin: 8px 0 0 !important; }
+  .rank { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .rank li { display: grid; grid-template-columns: 30px 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 14px; background: #e8f3ea; animation: fadeIn .5s both; animation-delay: var(--d, 0s); }
+  .rank li.first { background: #fff3c4; }
+  .rank .medal { width: 28px; height: 28px; border-radius: 50%; background: #c7d6cb; display: grid; place-items: center; font-family: var(--display); font-weight: 700; }
+  .rank li.first .medal { background: #ffd23f; }
+  .rank b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+  .rank small { display: block; font-weight: 700; color: var(--muted); }
+  .rank .pts { font-family: var(--display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+
+  /* Cột bên */
+  .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card-box { background: var(--card); border-radius: 18px; padding: 14px; box-shadow: 0 5px 0 rgba(0,0,0,.2); }
+  .card-box h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; line-height: 1.1; }
+  .board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pl { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 14px; background: #e8f3ea; border: 2px solid transparent; transition: background .2s, border-color .2s; }
+  .pl.cur { background: #fff; border-color: var(--pc); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .pl b { display: block; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl .pcs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; min-height: 16px; }
+  .pc { display: inline-flex; align-items: center; gap: 1px; font-size: .72rem; font-weight: 800; color: var(--muted); }
+  .pc svg { width: 14px; height: 14px; }
+  .pl .sc { font-family: var(--display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .pl .sc.bump { animation: bump .45s; }
+  .pl .trapped { font-size: .68rem; font-weight: 800; color: #a3281a; }
+  .pwlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pwlist li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; font-size: .86rem; line-height: 1.35; }
+  .pwlist svg { width: 24px; height: 24px; color: var(--ink); }
+  .guide { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .guide li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; }
+  .guide i { width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .guide small { display: block; font-weight: 700; color: var(--muted); }
+  .guide p { margin: 2px 0 0; font-size: .8rem; line-height: 1.35; color: #2f4a3a; }
+  .fact p { margin: 0; line-height: 1.45; }
+  .fact.swap p { animation: fadeIn .5s; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift { from { left: -160px; } to { left: 110%; } }
+  @keyframes wheelSpin { to { transform: rotate(360deg); } }
+  @keyframes truckBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes pileWobble { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) scale(1.03); } }
+  @keyframes cardIn { from { transform: translateY(80px) scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes cardWrong { 0%, 100% { transform: translateX(0); } 12% { transform: translateX(-9px) rotate(-4deg); box-shadow: 0 0 0 4px var(--bad); } 28% { transform: translateX(9px) rotate(4deg); } 44% { transform: translateX(-6px) rotate(-3deg); } 60% { transform: translateX(0); box-shadow: 0 0 0 4px var(--bad); } }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.12, .92); } 70% { transform: scale(.97, 1.05); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  @keyframes stageShake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(3px, -1px); } }
+  .stage.shake { animation: stageShake .3s; }
+  @keyframes revealPulse { from { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 12px 2px rgba(255,255,255,.4); } to { box-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 0 4px #fff, 0 0 0 8px var(--good), 0 0 26px 8px rgba(255,255,255,.7); } }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -14px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -64px) scale(1); } }
+  @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -40px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 25% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 12px) scale(1); } }
+  @keyframes nextPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 560px) {
+    :root { --cw: 92px; --tw: 150px; --pw: 74px; }
+    h1 { font-size: 1.5rem; }
+    .tag { font-size: .78rem; }
+    .bins { gap: 8px; padding: 22px 8px 10px; }
+    .bin .body { min-height: 100px; padding: 14px 4px 8px; }
+    .bin b { font-size: .9rem; }
+    .bin small { font-size: .64rem; }
+    .banner { font-size: 1.8rem; }
+    .tray { gap: 8px; top: 60px; }
+    .names { grid-template-columns: 1fr; }
+    .pw { font-size: .68rem; }
+    .powers { gap: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sun::before, .cloud, .truck.moving, .truck.moving .wheel, .pile.open .pile-in, .next { animation: none; }
+    .card-in, .panel, .banner.go, .bdg { animation-duration: .01s; }
+    .lid, .bin { transition: none; }
+  }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 19.5h5M10.5 22h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-trap" viewBox="0 0 24 24"><path d="M12 3 22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-x2" viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor" font-family="Baloo 2, Nunito, sans-serif">×2</text></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect x="3" y="10" width="17" height="12" rx="2.5" fill="#2e8b57"/><rect x="5" y="12" width="4.5" height="8" fill="#fff" opacity=".85"/><rect x="10.5" y="12" width="4.5" height="8" fill="#1f6fc2"/><path d="M20 13h5l4 5v4h-9z" fill="#f59e0b"/><circle cx="9" cy="24" r="3" fill="#2b343c"/><circle cx="24" cy="24" r="3" fill="#2b343c"/></svg>
+      </div>
+      <div>
+        <h1>Phân loại rác</h1>
+        <p class="tag">Xe rác chạy khắp phố, cả nhóm cùng chơi</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true"></button>
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Chơi lại từ đầu">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.5-5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="game">
+      <div class="turnbar" id="turnbar">
+        <div class="who">
+          <span class="avatar" id="curAv">?</span>
+          <div><small id="curRound">Chưa bắt đầu</small><b id="curName">Chọn người chơi</b></div>
+        </div>
+        <div class="badges" id="badges"></div>
+      </div>
+
+      <div class="stage" id="stage" aria-label="Khu vực chơi">
+        <div class="scene" id="scene">
+          <div class="sun" aria-hidden="true"></div>
+          <div class="cloud" style="--d:50s;--dl:-10s;top:40px" aria-hidden="true"></div>
+          <div class="cloud" style="--d:70s;--dl:-40s;top:92px;transform:scale(.75)" aria-hidden="true"></div>
+          <svg id="sceneSvg" aria-hidden="true">
+            <defs>
+              <pattern id="pHills" width="520" height="140" patternUnits="userSpaceOnUse"><path d="M0 140V80Q70 30 150 70T300 60T430 40T520 80V140z" fill="#8ddcab"/><path d="M0 140V104Q90 64 180 98T350 90T520 100V140z" fill="#6ccb94"/></pattern>
+              <pattern id="pTown" width="460" height="86" patternUnits="userSpaceOnUse">
+                <rect x="20" y="40" width="58" height="46" fill="#fff3df"/><polygon points="14,40 49,14 84,40" fill="#e5714f"/><rect x="42" y="62" width="14" height="24" fill="#8a5a3a"/><rect x="26" y="50" width="10" height="10" fill="#bfe6ff"/><rect x="62" y="50" width="10" height="10" fill="#bfe6ff"/>
+                <rect x="130" y="58" width="6" height="28" fill="#7a4a24"/><circle cx="133" cy="46" r="20" fill="#3bad66"/>
+                <rect x="190" y="34" width="70" height="52" fill="#dfeeff"/><polygon points="184,34 225,8 266,34" fill="#5b7fd6"/><rect x="216" y="60" width="16" height="26" fill="#6b4a3a"/><rect x="198" y="44" width="12" height="12" fill="#fff6b8"/><rect x="240" y="44" width="12" height="12" fill="#fff6b8"/>
+                <rect x="302" y="58" width="6" height="28" fill="#7a4a24"/><circle cx="305" cy="46" r="18" fill="#2f9a58"/>
+                <rect x="340" y="46" width="80" height="40" fill="#ffe9a8"/><rect x="336" y="38" width="88" height="12" fill="#e5484d"/><rect x="356" y="62" width="18" height="24" fill="#8a5a3a"/><rect x="384" y="58" width="26" height="16" fill="#bfe6ff"/>
+                <rect x="440" y="60" width="6" height="26" fill="#7a4a24"/><circle cx="443" cy="50" r="16" fill="#43b66f"/>
+              </pattern>
+              <pattern id="pDash" width="90" height="8" patternUnits="userSpaceOnUse"><rect x="10" y="1" width="46" height="6" rx="3" fill="#f6f1c8"/></pattern>
+            </defs>
+            <rect id="rHills" fill="url(#pHills)"/>
+            <rect id="rTown" fill="url(#pTown)"/>
+            <rect id="rGrass" fill="#5bc47e"/>
+            <rect id="rCurb" fill="#dfe6e1"/>
+            <rect id="rRoad" fill="#4b5663"/>
+            <rect id="rDash" fill="url(#pDash)"/>
+          </svg>
+
+          <div class="pile" id="pile" hidden>
+            <div class="pile-in" id="pileIn">
+              <svg viewBox="0 0 100 80" aria-hidden="true">
+                <path d="M8 74c-6-20 4-40 20-42 6-8 14-8 20 0 16 2 26 20 20 42z" fill="#3d4f44" stroke="#223027" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M34 34l4-8 4 8" fill="none" stroke="#223027" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 76c-4-14 2-26 14-28 4-5 10-5 14 0 12 2 18 14 14 28z" fill="#6b7d8c" stroke="#3f4e5a" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="2" y="66" width="14" height="10" rx="3" fill="#d9503f" stroke="#7a2a20" stroke-width="2"/>
+                <rect x="84" y="68" width="12" height="8" rx="2" fill="#f6d54a" stroke="#a57d00" stroke-width="2"/>
+                <g class="q"><circle cx="48" cy="14" r="12" fill="#ffd23f" stroke="#a37f1c" stroke-width="2.5"/><text x="48" y="20" text-anchor="middle" font-size="16" font-weight="800" fill="#5a3f00" font-family="Baloo 2, Nunito, sans-serif">?</text></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="truck" id="truck" aria-hidden="true">
+            <svg viewBox="0 0 200 100">
+              <ellipse cx="100" cy="95" rx="90" ry="5" fill="rgba(0,0,0,.22)"/>
+              <path d="M2 24h12v44H2z" fill="#38424b"/>
+              <rect x="8" y="12" width="124" height="58" rx="8" fill="#eef3f6" stroke="#1f2a33" stroke-width="3"/>
+              <rect x="16" y="22" width="36" height="40" rx="4" fill="#2e8b57"/>
+              <rect x="56" y="22" width="36" height="40" rx="4" fill="#1f6fc2"/>
+              <rect x="96" y="22" width="30" height="40" rx="4" fill="#5b6670"/>
+              <path d="M24 34c4-6 12-6 16 0-4 8-12 8-16 0z" fill="#fff" opacity=".85"/>
+              <path d="M66 52V32h14v20z" fill="#fff" opacity=".85"/>
+              <circle cx="111" cy="42" r="7" fill="#fff" opacity=".85"/>
+              <rect x="6" y="70" width="188" height="10" fill="#2b343c"/>
+              <path d="M132 28h26c4 0 7 2 9 5l16 22c2 3 4 5 4 9v8h-55z" fill="#f59e0b" stroke="#1f2a33" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M140 35h17l12 19h-29z" fill="#bfe6ff" stroke="#1f2a33" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="186" y="62" width="10" height="9" rx="2" fill="#444"/>
+              <circle cx="191" cy="58" r="3" fill="#fff6b8"/>
+              <rect x="128" y="14" width="6" height="22" rx="2" fill="#38424b"/>
+              <g class="wheel" id="w1"><circle cx="40" cy="82" r="13" fill="#1f2a33"/><circle cx="40" cy="82" r="6" fill="#aab4bd"/><path d="M40 76v12M34 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+              <g class="wheel" id="w2"><circle cx="100" cy="82" r="13" fill="#1f2a33"/><circle cx="100" cy="82" r="6" fill="#aab4bd"/><path d="M100 76v12M94 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+              <g class="wheel" id="w3"><circle cx="162" cy="82" r="13" fill="#1f2a33"/><circle cx="162" cy="82" r="6" fill="#aab4bd"/><path d="M162 76v12M156 82h12" stroke="#1f2a33" stroke-width="2"/></g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bins" id="bins">
+          <button class="bin green" type="button" data-bin="organic"><span class="lid"></span><span class="body"><span class="key">1</span><span class="bico"></span><b>Rác hữu cơ</b><small>Thức ăn thừa, rau củ, lá cây</small></span></button>
+          <button class="bin blue" type="button" data-bin="recycle"><span class="lid"></span><span class="body"><span class="key">2</span><span class="bico"></span><b>Rác tái chế</b><small>Nhựa, kim loại, thủy tinh</small></span></button>
+          <button class="bin grey" type="button" data-bin="inorganic"><span class="lid"></span><span class="body"><span class="key">3</span><span class="bico"></span><b>Rác vô cơ</b><small>Không tái chế, khó phân hủy</small></span></button>
+        </div>
+
+        <div class="tray" id="tray"></div>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="banner" id="banner" aria-hidden="true"></div>
+        <button class="next" id="nextBtn" type="button" hidden>Tiếp tục</button>
+
+        <div class="overlay" id="ovSetup">
+          <div class="panel wide">
+            <h2>Xe rác phân loại</h2>
+            <p>Trò chơi cho cả nhóm trên một màn hình. Chơi theo lượt, không tính giờ, thoải mái bàn bạc.</p>
+            <ul class="rules">
+              <li>Xe rác chạy đến đống rác rồi dừng. Người đến lượt chọn thùng đúng cho món rác.</li>
+              <li>Đúng được 10 điểm. Sai thì cả nhóm cùng xem đáp án.</li>
+              <li>Dùng quyền năng để gợi ý, đặt bẫy, bỏ qua, nhân đôi điểm hoặc chặn bẫy.</li>
+            </ul>
+            <p class="lbl">Số người chơi</p>
+            <div class="seg" id="segN" role="radiogroup" aria-label="Số người chơi"></div>
+            <p class="lbl">Tên người chơi</p>
+            <div class="names" id="names"></div>
+            <p class="lbl">Số lượt mỗi người</p>
+            <div class="seg" id="segR" role="radiogroup" aria-label="Số lượt mỗi người"></div>
+            <button class="go" id="startBtn" type="button">Xuất phát!</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovTrap" hidden>
+          <div class="panel">
+            <h2 id="trapTitle">Dính bẫy!</h2>
+            <p id="trapText"></p>
+            <button class="go" id="shieldBtn" type="button">Dùng Khiên chặn bẫy</button>
+            <button class="go ghost" id="acceptBtn" type="button">Chấp nhận thử thách</button>
+            <p class="small">Vượt qua đủ 3 món sẽ được thưởng thêm 10 điểm.</p>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovConfirm" hidden>
+          <div class="panel">
+            <h2>Chơi lại từ đầu?</h2>
+            <p>Ván hiện tại sẽ bị bỏ và điểm của mọi người sẽ mất.</p>
+            <button class="go warn" id="yesBtn" type="button">Đồng ý, về màn hình chính</button>
+            <button class="go ghost" id="noBtn" type="button">Quay lại ván chơi</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="ovEnd" hidden>
+          <div class="panel wide">
+            <h2 style="text-align:center">Kết thúc!</h2>
+            <p id="endWin" style="text-align:center;font-weight:800;margin:0"></p>
+            <ol class="rank" id="rank"></ol>
+            <button class="go" id="againBtn" type="button">Chơi lại với những người này</button>
+            <button class="go ghost" id="changeBtn" type="button">Đổi người chơi</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="powers" id="powers"></div>
+    </section>
+
+    <aside class="side">
+      <div class="card-box">
+        <h2>Bảng điểm</h2>
+        <ul class="board" id="board"></ul>
+      </div>
+      <div class="card-box">
+        <h2>Quyền năng</h2>
+        <ul class="pwlist" id="pwlist"></ul>
+      </div>
+      <div class="card-box">
+        <h2>Bảng phân loại</h2>
+        <ul class="guide" id="guide"></ul>
+      </div>
+      <div class="card-box fact" id="factCard">
+        <h2>Bạn có biết?</h2>
+        <p id="fact"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Dữ liệu ---------- */
+  var BIN_KEYS = ['organic', 'recycle', 'inorganic'];
+  var BIN = {
+    organic:   { title: 'Rác hữu cơ', note: 'Thức ăn thừa, rau củ, lá cây', color: '#2e8b57', icon: 'Lõi táo' },
+    recycle:   { title: 'Rác tái chế', note: 'Nhựa, kim loại, thủy tinh, bìa giấy', color: '#1f6fc2', icon: 'Chai nước nhựa' },
+    inorganic: { title: 'Rác vô cơ', note: 'Không tái chế, khó phân hủy', color: '#5b6670', icon: 'Túi nilon bẩn' }
+  };
+  var S = 'stroke-linejoin="round" stroke-linecap="round"';
+  var ITEMS = [
+    /* Hữu cơ */
+    { name: 'Vỏ chuối', bin: 'organic', mat: 'vỏ quả', svg:
+      '<path d="M10 22c14 2 30 8 42 24l-4 6c-8-8-20-10-34-8z" fill="#f6d54a" stroke="#a57d00" stroke-width="2.5" ' + S + '/><path d="M10 22c-2 6 0 12 6 14M22 34l6 10M34 34l6 8" stroke="#a57d00" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="26" cy="30" r="1.8" fill="#6d4f00"/><circle cx="40" cy="40" r="1.8" fill="#6d4f00"/>' },
+    { name: 'Lõi táo', bin: 'organic', mat: 'phần thừa của trái cây', svg:
+      '<path d="M18 14c4-6 24-6 28 0 3 6-4 12-6 18 2 6 9 12 6 18-4 6-24 6-28 0-3-6 4-12 6-18-2-6-9-12-6-18z" fill="#e9f5c8" stroke="#6a8f1a" stroke-width="2.5" ' + S + '/><ellipse cx="32" cy="32" rx="3" ry="5" fill="#6b4a1a"/><path d="M32 12V5" stroke="#6b4a1a" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Vỏ trứng', bin: 'organic', mat: 'vỏ trứng', svg:
+      '<path d="M14 34C14 20 22 10 32 10s18 10 18 24l-6-5-6 6-6-6-6 6-6-6z" fill="#fff4e2" stroke="#b08a58" stroke-width="2.5" ' + S + '/><path d="M18 44l5 4 5-5 4 5 4-5 5 5 5-4c0 8-6 14-14 14s-14-6-14-14z" fill="#fbe9cf" stroke="#b08a58" stroke-width="2.5" ' + S + '/>' },
+    { name: 'Xương cá', bin: 'organic', mat: 'thức ăn thừa', svg:
+      '<path d="M8 32h40" stroke="#8c97a3" stroke-width="3" stroke-linecap="round"/><path d="M16 32 20 20M24 32 28 18M32 32 36 18M40 32 44 21M16 32 20 44M24 32 28 46M32 32 36 46M40 32 44 43M8 32 3 24M8 32 3 40" stroke="#8c97a3" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="54" cy="32" r="7" fill="#e6ebf0" stroke="#8c97a3" stroke-width="2.5"/><circle cx="56" cy="30" r="1.6" fill="#6b7480"/>' },
+    { name: 'Cơm thừa', bin: 'organic', mat: 'thức ăn thừa', svg:
+      '<path d="M12 32c2-14 10-20 20-20s18 6 20 20z" fill="#fffdf5" stroke="#c9c2a8" stroke-width="2.5" ' + S + '/><ellipse cx="26" cy="22" rx="3" ry="1.6" fill="#e8e2c8" transform="rotate(-20 26 22)"/><ellipse cx="38" cy="19" rx="3" ry="1.6" fill="#e8e2c8" transform="rotate(15 38 19)"/><path d="M8 32h48c0 14-9 24-24 24S8 46 8 32z" fill="#e9c27a" stroke="#8a5a26" stroke-width="2.5" ' + S + '/>' },
+    { name: 'Cà rốt hỏng', bin: 'organic', mat: 'rau củ', svg:
+      '<path d="M22 18c8-4 18 0 20 8l-8 30c-1 4-6 4-8 0L16 26c-1-3 2-6 6-8z" fill="#f58a2d" stroke="#a24a0a" stroke-width="2.5" ' + S + '/><path d="M30 18c-4-6-2-12 2-14 2 4 2 9 0 14M30 18c-7-3-12-8-12-12 5 0 10 4 12 10M32 18c5-5 10-6 14-4-2 5-8 7-14 6" fill="#3fae5a" stroke="#1f7a3a" stroke-width="2" ' + S + '/><path d="M22 28h10M24 38h8M26 47h5" stroke="#c9631a" stroke-width="2" stroke-linecap="round"/>' },
+    { name: 'Lá cây khô', bin: 'organic', mat: 'lá cây', svg:
+      '<path d="M10 54C8 28 24 10 54 10c0 26-14 44-44 44z" fill="#d9a441" stroke="#8a5a10" stroke-width="2.5" ' + S + '/><path d="M10 54 44 20M26 38l-2-10M34 30l-1-9M26 38l10 2M34 30l9 2" stroke="#8a5a10" stroke-width="2" stroke-linecap="round" fill="none"/>' },
+    { name: 'Vỏ cam', bin: 'organic', mat: 'vỏ quả', svg:
+      '<path d="M10 40c0-16 12-26 26-26 10 0 18 6 18 14-8-4-16-4-24 2-6 4-10 12-10 18-6-2-10-4-10-8z" fill="#ff9f2e" stroke="#b25a00" stroke-width="2.5" ' + S + '/><path d="M16 42c0-12 8-20 18-22" stroke="#ffe0b0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="40" cy="22" r="1.6" fill="#b25a00"/><circle cx="30" cy="28" r="1.6" fill="#b25a00"/><circle cx="46" cy="30" r="1.6" fill="#b25a00"/>' },
+    /* Tái chế */
+    { name: 'Chai nước nhựa', bin: 'recycle', mat: 'nhựa PET', svg:
+      '<path d="M26 8h12v8l6 9v31a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V25l6-9z" fill="#a8dcf5" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="25" y="3" width="14" height="7" rx="2" fill="#2a6f97"/><rect x="20" y="30" width="24" height="14" fill="#fff" opacity=".75"/>' },
+    { name: 'Hộp sữa giấy', bin: 'recycle', mat: 'giấy và màng bọc', svg:
+      '<path d="M14 22 32 8l18 14v36H14z" fill="#fff" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="14" y="34" width="36" height="12" fill="#2f8fd8"/><path d="M14 22h36" stroke="#2a6f97" stroke-width="2.5"/>' },
+    { name: 'Lon nước ngọt', bin: 'recycle', mat: 'kim loại nhôm', svg:
+      '<rect x="18" y="10" width="28" height="46" rx="5" fill="#dfe3e8" stroke="#6b7480" stroke-width="2.5"/><rect x="18" y="26" width="28" height="14" fill="#d9503f"/><ellipse cx="32" cy="10" rx="14" ry="3.5" fill="#f1f3f5" stroke="#6b7480" stroke-width="2.5"/>' },
+    { name: 'Hộp nhựa đựng thức ăn', bin: 'recycle', mat: 'nhựa cứng', svg:
+      '<path d="M8 26h48l-5 28a4 4 0 0 1-4 3H17a4 4 0 0 1-4-3z" fill="#d7efe0" stroke="#2f7a52" stroke-width="2.5" ' + S + '/><rect x="6" y="18" width="52" height="9" rx="3" fill="#8fd1ac" stroke="#2f7a52" stroke-width="2.5"/>' },
+    { name: 'Hộp carton', bin: 'recycle', mat: 'bìa giấy cứng', svg:
+      '<path d="M8 20 32 10l24 10v28L32 58 8 48z" fill="#d9a66a" stroke="#8a5a26" stroke-width="2.5" ' + S + '/><path d="M8 20l24 10 24-10M32 30v28" stroke="#8a5a26" stroke-width="2.5" fill="none"/><path d="M26 14l12 5v9l-12-5z" fill="#f1d9b5" opacity=".9"/>' },
+    { name: 'Chai dầu gội', bin: 'recycle', mat: 'nhựa cứng', svg:
+      '<rect x="22" y="22" width="20" height="36" rx="6" fill="#c9a7f0" stroke="#6a3fa0" stroke-width="2.5"/><rect x="28" y="12" width="8" height="10" fill="#6a3fa0"/><rect x="25" y="5" width="14" height="8" rx="2" fill="#6a3fa0"/><rect x="25" y="32" width="14" height="12" rx="3" fill="#fff" opacity=".85"/>' },
+    { name: 'Hộp bánh quy', bin: 'recycle', mat: 'kim loại', svg:
+      '<rect x="8" y="24" width="48" height="32" rx="4" fill="#e8b04a" stroke="#8a5a10" stroke-width="2.5"/><rect x="6" y="14" width="52" height="12" rx="3" fill="#f3c969" stroke="#8a5a10" stroke-width="2.5"/><circle cx="32" cy="40" r="8" fill="#fff4d6" stroke="#8a5a10" stroke-width="2"/><path d="M28 40h8M32 36v8" stroke="#8a5a10" stroke-width="2" stroke-linecap="round"/>' },
+    { name: 'Hộp sữa chua', bin: 'recycle', mat: 'nhựa', svg:
+      '<path d="M14 20h36l-4 34a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z" fill="#fff" stroke="#2a6f97" stroke-width="2.5" ' + S + '/><rect x="12" y="12" width="40" height="9" rx="3" fill="#c9d3dc" stroke="#2a6f97" stroke-width="2.5"/><path d="M19 32h26l-1 14H20z" fill="#ff8fb3"/>' },
+    { name: 'Chai thủy tinh', bin: 'recycle', mat: 'thủy tinh', svg:
+      '<path d="M27 8h10v12c0 4 8 8 8 16v20a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V36c0-8 8-12 8-16z" fill="#7fcf9a" stroke="#2f7a52" stroke-width="2.5" ' + S + '/><rect x="26" y="3" width="12" height="6" rx="2" fill="#2f7a52"/><rect x="21" y="34" width="22" height="14" fill="#e9f8ee" opacity=".8"/><path d="M24 38v12" stroke="#fff" stroke-width="2.5" opacity=".7" stroke-linecap="round"/>' },
+    /* Vô cơ */
+    { name: 'Vỏ kẹo', bin: 'inorganic', mat: 'màng nhựa mỏng', svg:
+      '<path d="M4 20 18 30 4 44z" fill="#ff8fb3" stroke="#c23b6c" stroke-width="2.5" ' + S + '/><path d="M60 20 46 30l14 14z" fill="#ff8fb3" stroke="#c23b6c" stroke-width="2.5" ' + S + '/><ellipse cx="32" cy="32" rx="18" ry="14" fill="#ffd2e1" stroke="#c23b6c" stroke-width="2.5"/><path d="M22 28c4-4 10-4 14-1M24 38c4 2 9 2 14-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+    { name: 'Túi nilon bẩn', bin: 'inorganic', mat: 'nhựa dính bẩn', svg:
+      '<path d="M20 14c-2-6 4-8 6-4M44 14c2-6-4-8-6-4" fill="none" stroke="#8c97a3" stroke-width="2.5" stroke-linecap="round"/><path d="M16 16h32l6 36a4 4 0 0 1-4 5H14a4 4 0 0 1-4-5z" fill="#eaf1f6" stroke="#8c97a3" stroke-width="2.5" ' + S + '/><path d="M22 32c4 6 8 8 12 6M38 44c-2-4-6-4-8-1" stroke="#a8864a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>' },
+    { name: 'Vỏ bim bim', bin: 'inorganic', mat: 'màng nhựa bạc', svg:
+      '<polygon points="12,10 17,15 22,10 27,15 32,10 37,15 42,10 47,15 52,10 50,20 53,54 11,54 14,20" fill="#ff8a3d" stroke="#9a3f0a" stroke-width="2.5" ' + S + '/><circle cx="32" cy="34" r="10" fill="#ffd84a" stroke="#9a3f0a" stroke-width="2"/><path d="M27 34c2-4 8-4 10 0" stroke="#9a3f0a" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    { name: 'Giấy vụn', bin: 'inorganic', mat: 'giấy vụn nhỏ', svg:
+      '<path d="M12 36 18 18l16-8 16 8 6 18-10 16-18 4-16-10z" fill="#fff" stroke="#8c97a3" stroke-width="2.5" ' + S + '/><path d="M18 18l14 14 18-14M32 32l-8 22M32 32l16 18M12 36l20-4" stroke="#b6bfc9" stroke-width="2" fill="none"/>' },
+    { name: 'Khăn giấy đã dùng', bin: 'inorganic', mat: 'giấy đã dùng, dính bẩn', svg:
+      '<path d="M14 34c-4-12 6-22 16-18 4-6 16-4 18 6 8 2 10 14 2 20-2 8-14 10-20 6-8 2-18-2-16-14z" fill="#fff" stroke="#9aa6b2" stroke-width="2.5" ' + S + '/><path d="M24 28c4 2 6 6 5 11M38 26c-2 4-1 8 3 11" stroke="#c8d0d8" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    { name: 'Vé xe cũ', bin: 'inorganic', mat: 'giấy in nhiệt', svg:
+      '<path d="M8 18h48v10a5 5 0 0 0 0 10v10H8V38a5 5 0 0 0 0-10z" fill="#ffe9a8" stroke="#a37f1c" stroke-width="2.5" ' + S + '/><path d="M42 21v22" stroke="#a37f1c" stroke-width="2" stroke-dasharray="3 3"/><path d="M15 27h18M15 33h12M15 39h16" stroke="#c9a84a" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Giấy gói quà rách', bin: 'inorganic', mat: 'giấy phủ màng bóng', svg:
+      '<path d="M10 10h40l4 8-6 6 6 8-4 8 6 8-4 8H10z" fill="#ff9db1" stroke="#b5405c" stroke-width="2.5" ' + S + '/><circle cx="22" cy="24" r="3" fill="#fff" opacity=".85"/><circle cx="36" cy="34" r="3" fill="#fff" opacity=".85"/><circle cx="22" cy="44" r="3" fill="#fff" opacity=".85"/><circle cx="40" cy="18" r="2.5" fill="#fff" opacity=".85"/>' },
+    { name: 'Hộp xốp', bin: 'inorganic', mat: 'xốp', svg:
+      '<path d="M6 30h52l-5 22a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#f7f7f2" stroke="#b9b9ae" stroke-width="2.5" ' + S + '/><path d="M8 16h48l4 14H4z" fill="#fff" stroke="#b9b9ae" stroke-width="2.5" ' + S + '/><path d="M18 40h28M16 48h30" stroke="#dcdcd2" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Mảnh bát sứ vỡ', bin: 'inorganic', mat: 'gốm sứ', svg:
+      '<path d="M8 42 26 14l10 30z" fill="#fff" stroke="#3f6fb0" stroke-width="2.5" ' + S + '/><path d="M34 52 40 22l18 26z" fill="#fff" stroke="#3f6fb0" stroke-width="2.5" ' + S + '/><path d="M16 36l8-14M42 44l4-14" stroke="#7da4d9" stroke-width="2.5" stroke-linecap="round"/>' },
+    { name: 'Bàn chải cũ', bin: 'inorganic', mat: 'nhựa hỗn hợp', svg:
+      '<g transform="rotate(-25 32 32)"><rect x="4" y="28" width="38" height="9" rx="4.5" fill="#7fb6ff" stroke="#2a5fa8" stroke-width="2.5"/><rect x="40" y="25" width="20" height="15" rx="3" fill="#fff" stroke="#2a5fa8" stroke-width="2.5"/><path d="M44 25v-8M49 25v-8M54 25v-8M58 25v-8" stroke="#2a5fa8" stroke-width="2.5" stroke-linecap="round"/></g>' }
+  ];
+  var POWERS = [
+    { k: 'hint',   name: 'Gợi ý',    icon: 'i-hint',   desc: 'Hé lộ chất liệu của món đang chọn và loại bớt một thùng sai. Món đó chỉ còn 5 điểm.' },
+    { k: 'trap',   name: 'Bẫy',      icon: 'i-trap',   desc: 'Người chơi kế tiếp phải phân loại 3 món rác liên tiếp, gồm nhiều loại khác nhau.' },
+    { k: 'skip',   name: 'Bỏ qua',   icon: 'i-skip',   desc: 'Đổi món rác đang chọn sang một món khác, không mất điểm.' },
+    { k: 'x2',     name: 'Nhân đôi', icon: 'i-x2',     desc: 'Điểm kiếm được trong lượt này được nhân đôi.' },
+    { k: 'shield', name: 'Khiên',    icon: 'i-shield', desc: 'Tự động chặn một cái bẫy khi bạn bị nhắm tới. Bạn được hỏi trước khi dùng.' }
+  ];
+  var FACTS = [
+    'Rác hữu cơ như vỏ trái cây, rau củ và thức ăn thừa có thể ủ thành phân bón.',
+    'Chai nhựa, lon và hộp giấy sạch, khô giúp việc tái chế dễ hơn.',
+    'Túi nilon bẩn, vỏ bim bim và hộp xốp là rác vô cơ, rất khó phân hủy.',
+    'Thủy tinh có thể tái chế nhiều lần.',
+    'Bỏ rác hữu cơ vào thùng tái chế có thể làm bẩn cả giấy và nhựa sạch.',
+    'Phân loại rác tại nguồn giúp bãi chôn lấp lâu đầy hơn.',
+    'Xẹp hộp giấy và chai nhựa trước khi bỏ giúp thùng chứa được nhiều hơn.'
+  ];
+  var COLORS = ['#e5484d', '#f5a524', '#8e4ec6', '#0ea5e9', '#e93d82', '#12a594'];
+
+  /* ---------- Phần tử ---------- */
+  var app = $('app'), stage = $('stage'), scene = $('scene'), tray = $('tray'), fxc = $('fx'), ctx = fxc.getContext('2d');
+  var truck = $('truck'), pile = $('pile'), pileIn = $('pileIn');
+  var toastEl = $('toast'), bannerEl = $('banner'), nextBtn = $('nextBtn'), soundBtn = $('soundBtn');
+  var ovSetup = $('ovSetup'), ovTrap = $('ovTrap'), ovConfirm = $('ovConfirm'), ovEnd = $('ovEnd');
+  var binEls = [].slice.call(document.querySelectorAll('.bin'));
+  var binByKey = {};
+  binEls.forEach(function (b) { binByKey[b.dataset.bin] = b; });
+  var pHills = $('pHills'), pTown = $('pTown'), pDash = $('pDash');
+
+  function svgOf(it) { return '<svg viewBox="0 0 64 64" aria-hidden="true">' + it.svg + '</svg>'; }
+  function iconUse(id) { return '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function itemByName(n) { return ITEMS.filter(function (i) { return i.name === n; })[0]; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  binEls.forEach(function (b) { b.querySelector('.bico').innerHTML = svgOf(itemByName(BIN[b.dataset.bin].icon)); });
+  $('guide').innerHTML = BIN_KEYS.map(function (k) {
+    var names = ITEMS.filter(function (i) { return i.bin === k; }).map(function (i) { return i.name; }).join(' · ');
+    return '<li><i style="background:' + BIN[k].color + '"></i><div><b>' + BIN[k].title + '</b><small>' + BIN[k].note + '</small><p>' + names + '</p></div></li>';
+  }).join('');
+  $('pwlist').innerHTML = POWERS.map(function (p) {
+    return '<li>' + iconUse(p.icon) + '<div><b>' + p.name + '.</b> ' + p.desc + '</div></li>';
+  }).join('');
+
+  var ICON_SND_ON = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  /* ---------- Trạng thái ---------- */
+  var state = 'setup'; // setup | prompt | driving | sorting | resolving | between | over
+  var busy = false, players = [], roundsPer = 5, totalTurns = 0, turnNo = 0, trapFor = -1, turn = null;
+  var cards = [], sel = null, dr = null, offset = 0, firstDrive = true, hoverBin = null, drag = null, lastName = '', factIdx = 0;
+  var W = 600, H = 600, dpr = 1, sceneW = 600, sceneH = 360, truckBottom = 20, truckLeft = 30;
+  var soundOn = true;
+  var setup = { n: 3, rounds: 5, names: [] };
+  try { soundOn = localStorage.getItem('phan-loai-rac-sound') !== 'off'; } catch (e) {}
+  try {
+    var raw = localStorage.getItem('phan-loai-rac-xe');
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && o.n >= 2 && o.n <= 6) setup.n = o.n;
+      if (o && [3, 5, 8].indexOf(o.rounds) >= 0) setup.rounds = o.rounds;
+      if (o && Array.isArray(o.names)) setup.names = o.names.slice(0, 6).map(String);
+    }
+  } catch (e) {}
+
+  /* ---------- Hẹn giờ theo vòng lặp ---------- */
+  var timers = [];
+  function later(sec, fn) { timers.push({ t: sec, fn: fn }); }
+  function runTimers(dt) {
+    for (var i = timers.length - 1; i >= 0; i--) {
+      var k = timers[i];
+      if (!k) continue;
+      k.t -= dt;
+      if (k.t <= 0) { timers.splice(i, 1); k.fn(); }
+    }
+  }
+
+  /* ---------- Âm thanh ---------- */
+  var AC = null;
+  function ensureAudio() {
+    if (!AC) { try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } catch (e) {} }
+    if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    if (!soundOn || !AC) return;
+    try {
+      var t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  var SFX = {
+    click: function () { tone(500, .06, 'triangle', .08); },
+    good: function () { tone(660, .12, 'triangle', .14); tone(880, .18, 'triangle', .14, .09); },
+    bad: function () { tone(180, .28, 'sawtooth', .09, 0, 90); },
+    honk: function () { tone(300, .16, 'square', .06); tone(380, .26, 'square', .06, .2); },
+    brake: function () { tone(520, .4, 'sawtooth', .04, 0, 110); },
+    power: function () { tone(500, .1, 'triangle', .12); tone(750, .16, 'triangle', .12, .08); },
+    trap: function () { tone(220, .15, 'square', .07); tone(165, .3, 'square', .07, .14); },
+    gift: function () { [660, 880, 1100].forEach(function (f, i) { tone(f, .14, 'triangle', .12, i * .08); }); },
+    win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, .2, 'triangle', .12, i * .1); }); }
+  };
+  function paintSound() {
+    soundBtn.innerHTML = soundOn ? ICON_SND_ON : ICON_SND_OFF;
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  }
+  paintSound();
+
+  /* ---------- Hạt hiệu ứng ---------- */
+  var parts = [];
+  function emit(x, y, n, o) {
+    if (RM) n = Math.ceil(n * 0.3);
+    for (var i = 0; i < n; i++) {
+      var a = o.angle !== undefined ? o.angle + (Math.random() - 0.5) * (o.spread || 0) : Math.random() * 6.283;
+      var sp = (o.speed || 180) * (0.4 + Math.random() * 0.8);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g === undefined ? 500 : o.g, life: 0, max: (o.life || 0.8) * (0.7 + Math.random() * 0.6), size: (o.size || 5) * (0.6 + Math.random() * 0.8), c: o.colors[i % o.colors.length], shape: o.shape || 'c', rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 10, drag: o.drag || 0, grow: o.grow || 0 });
+    }
+  }
+  function stepParts(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.life += dt;
+      if (p.life >= p.max) { parts.splice(i, 1); continue; }
+      p.vy += p.g * dt;
+      if (p.drag) p.vx *= (1 - p.drag * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      var k = p.life / p.max;
+      ctx.globalAlpha = (p.grow ? 0.6 : 1) * (1 - k * k);
+      ctx.fillStyle = p.c;
+      var s = p.size * (1 + p.grow * k);
+      if (p.shape === 'c') { ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 6.283); ctx.fill(); }
+      else {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        if (p.shape === 'r') { ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); }
+        else {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 1.8); ctx.quadraticCurveTo(0, 0, s * 1.8, 0);
+          ctx.quadraticCurveTo(0, 0, 0, s * 1.8); ctx.quadraticCurveTo(0, 0, -s * 1.8, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -s * 1.8); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- Cảnh đường phố ---------- */
+  function setR(id, x, y, w, h) { var e = $(id); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('width', Math.max(0, w)); e.setAttribute('height', Math.max(0, h)); }
+  function paintPatterns() {
+    pHills.setAttribute('patternTransform', 'translate(' + (-(offset * 0.15) % 520).toFixed(1) + ' 0)');
+    pTown.setAttribute('patternTransform', 'translate(' + (-(offset * 0.5) % 460).toFixed(1) + ' 0)');
+    pDash.setAttribute('patternTransform', 'translate(' + (-(offset) % 90).toFixed(1) + ' 0)');
+  }
+  function layoutScene() {
+    sceneW = scene.clientWidth; sceneH = scene.clientHeight;
+    var roadH = Math.round(clamp(sceneH * 0.22, 54, 86)), curbH = 8, grassH = Math.round(clamp(sceneH * 0.1, 24, 46));
+    var roadTop = sceneH - roadH, curbY = roadTop - curbH, grassY = curbY - grassH;
+    setR('rRoad', 0, roadTop, sceneW, roadH);
+    setR('rCurb', 0, curbY, sceneW, curbH);
+    setR('rGrass', 0, grassY, sceneW, grassH + 1);
+    var dashY = roadTop + roadH * 0.55 - 4;
+    setR('rDash', 0, dashY, sceneW, 8); pDash.setAttribute('y', dashY);
+    setR('rTown', 0, grassY - 86, sceneW, 86); pTown.setAttribute('y', grassY - 86);
+    setR('rHills', 0, grassY - 140, sceneW, 140); pHills.setAttribute('y', grassY - 140);
+    truckBottom = Math.round(roadH * 0.18);
+    truckLeft = Math.round(clamp(sceneW * 0.05, 8, 60));
+    truck.style.left = truckLeft + 'px'; truck.style.bottom = truckBottom + 'px';
+    pile.style.bottom = (truckBottom + 4) + 'px';
+    paintPatterns();
+  }
+  function measure() {
+    layoutScene();
+    W = stage.clientWidth; H = stage.clientHeight;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    fxc.width = Math.round(W * dpr); fxc.height = Math.round(H * dpr);
+  }
+  if (window.ResizeObserver) { new ResizeObserver(function () { measure(); }).observe(scene); }
+  window.addEventListener('resize', measure);
+  function truckFront() { return truckLeft + truck.offsetWidth * 0.96; }
+  function setPileX(x) { pile.style.transform = 'translateX(' + x.toFixed(1) + 'px)'; }
+  function rectIn(el) { var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
+
+  /* ---------- Tiện ích giao diện ---------- */
+  function toast(msg, kind, sec) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show ' + (kind || '');
+    toastEl._id = (toastEl._id || 0) + 1;
+    var id = toastEl._id;
+    later(sec || 2.2, function () { if (toastEl._id === id) toastEl.classList.remove('show'); });
+  }
+  function banner(title, sub) {
+    bannerEl.innerHTML = esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : '');
+    bannerEl.classList.remove('go'); void bannerEl.offsetWidth; bannerEl.classList.add('go');
+  }
+  function floatText(text, x, y, color) {
+    var d = document.createElement('div');
+    d.className = 'float'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = color;
+    stage.appendChild(d);
+    later(1.2, function () { if (d.parentNode) d.parentNode.removeChild(d); });
+  }
+  function shake() {
+    if (RM) return;
+    stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
+    later(.32, function () { stage.classList.remove('shake'); });
+  }
+  function bumpBin(b, cls, sec) {
+    b.classList.remove('bump', 'bad'); void b.offsetWidth; b.classList.add(cls);
+    later(sec, function () { b.classList.remove(cls); });
+  }
+  function showFact(i) {
+    factIdx = i % FACTS.length;
+    $('fact').textContent = FACTS[factIdx];
+    var c = $('factCard'); c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap');
+  }
+  function curP() { return players[turn ? turn.idx : 0]; }
+
+  function renderTurnBar() {
+    var p = turn ? players[turn.idx] : null;
+    $('curAv').style.setProperty('--pc', p ? p.color : '#999');
+    $('curAv').textContent = p ? p.name.charAt(0).toUpperCase() : '?';
+    $('curName').textContent = p ? p.name : 'Chọn người chơi';
+    $('curRound').textContent = p ? 'Vòng ' + (Math.floor(turnNo / players.length) + 1) + '/' + roundsPer : 'Chưa bắt đầu';
+    var h = '';
+    if (turn && turn.trapped) h += '<span class="bdg danger">' + iconUse('i-trap') + 'Dính bẫy: ' + turn.items + ' món</span>';
+    if (turn && turn.trapSet) h += '<span class="bdg trap">' + iconUse('i-trap') + 'Đã đặt bẫy cho ' + esc(players[trapFor].name) + '</span>';
+    if (turn && turn.x2) h += '<span class="bdg x2">' + iconUse('i-x2') + 'Điểm nhân đôi</span>';
+    $('badges').innerHTML = h;
+  }
+  function renderBoard(bumpIdx) {
+    $('board').innerHTML = players.length ? players.map(function (p, i) {
+      var pcs = POWERS.filter(function (w) { return p.powers[w.k] > 0; }).map(function (w) { return '<span class="pc" title="' + w.name + '">' + iconUse(w.icon) + p.powers[w.k] + '</span>'; }).join('');
+      var isCur = turn && turn.idx === i;
+      return '<li class="pl' + (isCur ? ' cur' : '') + '" style="--pc:' + p.color + '"><span class="avatar">' + esc(p.name.charAt(0).toUpperCase()) + '</span><div><b>' + esc(p.name) + '</b>' + (trapFor === i ? '<span class="trapped">Sắp dính bẫy</span>' : '<span class="pcs">' + pcs + '</span>') + '</div><span class="sc' + (bumpIdx === i ? ' bump' : '') + '">' + p.score + '</span></li>';
+    }).join('') : '<li class="small" style="list-style:none">Bảng điểm sẽ hiện khi bắt đầu chơi.</li>';
+  }
+  function canUse(k) {
+    if (!turn || state !== 'sorting' || busy) return false;
+    var p = players[turn.idx];
+    if (p.powers[k] <= 0) return false;
+    if (k === 'hint') return !!sel && !sel.hinted;
+    if (k === 'trap') return !turn.trapSet;
+    if (k === 'skip') return !!sel;
+    if (k === 'x2') return !turn.x2;
+    return false;
+  }
+  function renderPowers() {
+    var p = turn ? players[turn.idx] : null;
+    $('powers').innerHTML = POWERS.map(function (w) {
+      var n = p ? p.powers[w.k] : 0;
+      var on = turn && ((w.k === 'x2' && turn.x2) || (w.k === 'trap' && turn.trapSet));
+      return '<button type="button" class="pw' + (on ? ' on' : '') + '" data-k="' + w.k + '"' + (canUse(w.k) ? '' : ' disabled') + ' title="' + esc(w.desc) + '">' + iconUse(w.icon) + '<span>' + w.name + '</span><em class="n">' + n + '</em></button>';
+    }).join('');
+  }
+
+  /* ---------- Chọn món rác ---------- */
+  function pickItem(exclude) {
+    var it, tries = 0;
+    do {
+      var k = BIN_KEYS[Math.floor(Math.random() * 3)];
+      var pool = ITEMS.filter(function (i) { return i.bin === k; });
+      it = pool[Math.floor(Math.random() * pool.length)];
+      tries++;
+    } while ((it.name === lastName || (exclude && exclude.indexOf(it.name) >= 0)) && tries < 40);
+    lastName = it.name;
+    return it;
+  }
+  function pickItems(n) {
+    if (n === 1) return [pickItem()];
+    var list, guard = 0;
+    do {
+      list = [];
+      for (var i = 0; i < n; i++) list.push(pickItem(list.map(function (x) { return x.name; })));
+      var kinds = {}; list.forEach(function (x) { kinds[x.bin] = 1; });
+      guard++;
+    } while (Object.keys(kinds).length < 2 && guard < 20);
+    return list;
+  }
+  function cardHTML(it) {
+    return '<div class="card-in"><div class="art">' + svgOf(it) + '</div><strong>' + it.name + '</strong><em class="mat" hidden></em></div>';
+  }
+  function makeCard(it, k) {
+    var el = document.createElement('div');
+    el.className = 'card'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', it.name);
+    el.innerHTML = cardHTML(it);
+    el.style.setProperty('--d', (k * 0.12) + 's');
+    return { item: it, el: el, done: false, hinted: false, hintBin: null, tx: 0, ty: 0 };
+  }
+  function applyT(c, scale) { c.el.style.transform = 'translate(' + c.tx.toFixed(1) + 'px,' + c.ty.toFixed(1) + 'px)' + (scale ? ' scale(' + scale + ')' : ''); }
+  function selectCard(c) {
+    sel = c;
+    cards.forEach(function (x) { x.el.classList.toggle('sel', x === c); });
+    updateDim();
+    renderPowers();
+  }
+  function updateDim() {
+    binEls.forEach(function (b) { b.classList.remove('dim'); });
+    if (sel && sel.hintBin) binByKey[sel.hintBin].classList.add('dim');
+  }
+  function setHover(b) {
+    if (hoverBin === b) return;
+    if (hoverBin) hoverBin.classList.remove('over', 'open');
+    hoverBin = b;
+    if (b) b.classList.add('over', 'open');
+  }
+  function binAtPoint(x, y) {
+    var list = document.elementsFromPoint(x, y);
+    for (var i = 0; i < list.length; i++) { var b = list[i].closest && list[i].closest('.bin'); if (b) return b; }
+    return null;
+  }
+
+  /* ---------- Luồng ván chơi ---------- */
+  function resetStage() {
+    timers.length = 0; parts.length = 0;
+    tray.innerHTML = ''; cards = []; sel = null; busy = false; drag = null; hoverBin = null;
+    [].slice.call(stage.querySelectorAll('.float')).forEach(function (n) { n.parentNode.removeChild(n); });
+    binEls.forEach(function (b) { b.classList.remove('over', 'open', 'bump', 'bad', 'dim', 'reveal'); });
+    nextBtn.hidden = true; toastEl.classList.remove('show'); bannerEl.classList.remove('go');
+    pile.hidden = true; truck.classList.remove('moving'); stage.classList.remove('shake');
+    offset = 0; paintPatterns();
+  }
+  function readSetupNames() {
+    var names = [];
+    for (var i = 0; i < setup.n; i++) {
+      var inp = $('nm' + i);
+      names.push(((inp && inp.value) || '').trim() || ('Người chơi ' + (i + 1)));
+    }
+    return names;
+  }
+  function saveSetup() { try { localStorage.setItem('phan-loai-rac-xe', JSON.stringify(setup)); } catch (e) {} }
+  function startGame() {
+    ensureAudio(); SFX.click();
+    setup.names = readSetupNames(); saveSetup();
+    players = setup.names.map(function (n, i) { return { name: n, color: COLORS[i], score: 0, correct: 0, wrong: 0, powers: { hint: 2, trap: 1, skip: 1, x2: 1, shield: 1 } }; });
+    roundsPer = setup.rounds; totalTurns = players.length * roundsPer; turnNo = 0; trapFor = -1; firstDrive = true;
+    ovSetup.hidden = true; ovEnd.hidden = true; ovTrap.hidden = true; ovConfirm.hidden = true;
+    resetStage(); measure();
+    startTurn();
+  }
+  function startTurn() {
+    var idx = turnNo % players.length, p = players[idx];
+    turn = { idx: idx, items: 1, trapped: false, x2: false, trapSet: false, points: 0, correctAll: true };
+    showFact(turnNo);
+    if (trapFor === idx) {
+      state = 'prompt';
+      renderTurnBar(); renderBoard(); renderPowers();
+      $('trapText').textContent = p.name + ' phải phân loại 3 món rác liên tiếp trong lượt này.';
+      $('shieldBtn').hidden = p.powers.shield <= 0;
+      $('shieldBtn').textContent = 'Dùng Khiên chặn bẫy (còn ' + p.powers.shield + ')';
+      ovTrap.hidden = false; SFX.trap();
+    } else {
+      beginDrive();
+    }
+  }
+  function resolveTrap(useShield) {
+    var p = players[turn.idx];
+    ovTrap.hidden = true; trapFor = -1;
+    SFX.click();
+    if (useShield) { p.powers.shield--; toast('Khiên đã chặn bẫy!', 'good'); SFX.power(); }
+    else { turn.items = 3; turn.trapped = true; }
+    beginDrive();
+  }
+  function beginDrive() {
+    var p = players[turn.idx];
+    renderTurnBar(); renderBoard(); renderPowers();
+    banner('Lượt của ' + p.name, 'Vòng ' + (Math.floor(turnNo / players.length) + 1) + '/' + roundsPer);
+    drive();
+  }
+  function drive() {
+    state = 'driving';
+    tray.innerHTML = ''; cards = []; sel = null; updateDim(); nextBtn.hidden = true; busy = false;
+    pileIn.style.transition = 'none'; pileIn.style.transform = ''; pileIn.style.opacity = '';
+    pile.classList.remove('open'); pile.hidden = false;
+    var D = firstDrive ? 2.8 : 2.3, ta = 0.45, tb = 0.75;
+    var stopX = truckFront() + 10, x0 = sceneW + 30;
+    dr = { t: 0, D: D, ta: ta, tb: tb, x: x0, stopX: stopX, vmax: (x0 - stopX) / (D - ta / 2 - tb / 2), puff: 0, dust: 0 };
+    firstDrive = false;
+    setPileX(x0);
+    truck.classList.add('moving');
+    SFX.honk();
+    renderPowers();
+  }
+  function stepDrive(dt) {
+    dr.t += dt;
+    var t = Math.min(dr.t, dr.D);
+    var prof = t < dr.ta ? t / dr.ta : (t > dr.D - dr.tb ? (dr.D - t) / dr.tb : 1);
+    var v = dr.vmax * prof;
+    dr.x -= v * dt; offset += v * dt;
+    setPileX(dr.x); paintPatterns();
+    dr.puff += dt;
+    if (dr.puff > 0.1) {
+      dr.puff = 0;
+      emit(truckLeft + 6, sceneH - truckBottom - 18, 1, { angle: Math.PI, spread: .6, speed: 40, g: -30, life: .9, size: 4, colors: ['#e4e9ec', '#cfd6db'], shape: 'c', grow: 1.2 });
+    }
+    if (t > dr.D - dr.tb) {
+      dr.dust += dt;
+      if (dr.dust > 0.07) {
+        dr.dust = 0;
+        emit(truckLeft + truck.offsetWidth * 0.8, sceneH - truckBottom - 4, 2, { angle: -Math.PI / 2, spread: 2.4, speed: 70, g: 120, life: .6, size: 4, colors: ['#e8dcc0', '#cdbf9c'], shape: 'c', grow: 1.2 });
+      }
+    }
+    if (dr.t >= dr.D) {
+      dr.x = dr.stopX; setPileX(dr.x);
+      truck.classList.remove('moving');
+      arrive();
+    }
+  }
+  function arrive() {
+    state = 'sorting'; busy = false;
+    SFX.brake(); shake();
+    pile.classList.add('open');
+    tray.innerHTML = ''; cards = [];
+    pickItems(turn.items).forEach(function (it, k) {
+      var c = makeCard(it, k);
+      cards.push(c); tray.appendChild(c.el);
+    });
+    selectCard(cards[0]);
+    toast(turn.trapped ? 'Bẫy! Phân loại cả ' + turn.items + ' món rác này' : 'Rác trước mặt! Bỏ vào thùng nào?', turn.trapped ? 'bad' : '', 2.6);
+  }
+
+  /* ---------- Phân loại ---------- */
+  function flyCard(c, binEl, onArrive) {
+    var cr = c.el.getBoundingClientRect(), br = binEl.getBoundingClientRect();
+    c.tx += (br.left + br.width / 2) - (cr.left + cr.width / 2);
+    c.ty += (br.top + 26) - (cr.top + cr.height / 2);
+    c.el.style.transition = 'transform .5s cubic-bezier(.5,-.2,.9,.5), opacity .5s .1s';
+    c.el.style.transform = 'translate(' + c.tx.toFixed(1) + 'px,' + c.ty.toFixed(1) + 'px) scale(.22) rotate(300deg)';
+    c.el.style.opacity = '0';
+    c.el.classList.remove('sel', 'drag');
+    binEl.classList.add('open');
+    later(.5, function () {
+      binEl.classList.remove('open');
+      bumpBin(binEl, 'bump', .4);
+      if (onArrive) onArrive();
+      if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
+      c.done = true;
+      afterCard();
+    });
+  }
+  function afterCard() {
+    busy = false;
+    var left = cards.filter(function (x) { return !x.done; });
+    if (!left.length) { endTurn(); return; }
+    selectCard(left[0]);
+  }
+  function sortCard(c, key) {
+    if (state !== 'sorting' || busy || c.done) return;
+    busy = true; setHover(null);
+    var p = players[turn.idx], binEl = binByKey[key], ok = c.item.bin === key;
+    c.el.classList.remove('drag'); c.el.style.transition = '';
+    renderPowers();
+    if (ok) {
+      var pts = (c.hinted ? 5 : 10) * (turn.x2 ? 2 : 1);
+      p.score += pts; p.correct++; turn.points += pts;
+      SFX.good();
+      renderBoard(turn.idx);
+      flyCard(c, binEl, function () {
+        var r = rectIn(binEl);
+        emit(r.x + r.w / 2, r.y, 18, { angle: -Math.PI / 2, spread: 2.4, speed: 240, g: 520, life: .8, size: 4.5, colors: [BIN[key].color, '#fff', '#ffe27a'], shape: 's' });
+        floatText('+' + pts, r.x + r.w / 2, r.y - 8, '#fff');
+      });
+    } else {
+      turn.correctAll = false; p.wrong++;
+      c.el.classList.add('wrong');
+      bumpBin(binEl, 'bad', .45);
+      var right = binByKey[c.item.bin];
+      right.classList.add('reveal');
+      SFX.bad(); shake();
+      toast(c.item.name + ' là ' + BIN[c.item.bin].title.toLowerCase() + ' (' + c.item.mat + ').', 'bad', 3.2);
+      later(1.9, function () {
+        right.classList.remove('reveal'); c.el.classList.remove('wrong');
+        flyCard(c, right, null);
+      });
+    }
+  }
+  function sortSelected(key) {
+    if (state !== 'sorting' || busy) return;
+    if (!sel) { toast('Chọn một món rác trước nhé', '', 1.4); return; }
+    sortCard(sel, key);
+  }
+
+  function endTurn() {
+    state = 'resolving';
+    var p = players[turn.idx], bonus = 0, giftName = null;
+    if (turn.trapped && turn.correctAll) { bonus = 10; p.score += 10; turn.points += 10; }
+    if (turn.correctAll && Math.random() < 0.35) {
+      var w = POWERS[Math.floor(Math.random() * POWERS.length)];
+      p.powers[w.k]++; giftName = w.name;
+    }
+    // Xe gom đống rác
+    var pr = pile.getBoundingClientRect(), tr = truck.getBoundingClientRect();
+    var dx = (tr.left + tr.width * 0.4) - (pr.left + pr.width / 2);
+    pileIn.style.transition = 'transform .6s ease-in, opacity .6s ease-in';
+    pileIn.style.transform = 'translate(' + dx.toFixed(1) + 'px,-12px) scale(.12)';
+    pileIn.style.opacity = '0';
+    emit(truckLeft + truck.offsetWidth * 0.3, sceneH - truckBottom - 70, 14, { angle: -Math.PI / 2, spread: 2.2, speed: 120, g: 200, life: .7, size: 3.5, colors: ['#fff', '#d6efff'], shape: 's' });
+    SFX.good();
+    renderBoard(turn.idx); renderPowers(); renderTurnBar();
+    var msg = p.name + ' ghi ' + turn.points + ' điểm';
+    if (bonus) msg += ' (có +10 vượt bẫy)';
+    if (giftName) { msg += '. Thưởng thêm 1 lượt ' + giftName + '!'; later(.5, SFX.gift); }
+    toast(msg, 'good', 4);
+    later(.9, function () {
+      var last = turnNo + 1 >= totalTurns;
+      nextBtn.textContent = last ? 'Xem kết quả' : 'Tiếp tục: lượt của ' + players[(turnNo + 1) % players.length].name;
+      nextBtn.hidden = false; state = 'between';
+      nextBtn.focus();
+    });
+  }
+  function goNext() {
+    if (state !== 'between') return;
+    SFX.click(); nextBtn.hidden = true;
+    if (turnNo + 1 >= totalTurns) { endGame(); return; }
+    turnNo++; startTurn();
+  }
+  function endGame() {
+    state = 'over';
+    var order = players.slice().sort(function (a, b) { return b.score - a.score; });
+    var topScore = order[0].score;
+    var winners = order.filter(function (p) { return p.score === topScore; });
+    $('endWin').textContent = winners.length > 1 ? 'Hòa điểm: ' + winners.map(function (p) { return p.name; }).join(', ') : 'Người chiến thắng: ' + winners[0].name;
+    $('rank').innerHTML = order.map(function (p, i) {
+      var rank = 1; for (var k = 0; k < order.length; k++) { if (order[k].score === p.score) { rank = k + 1; break; } }
+      var total = p.correct + p.wrong;
+      return '<li class="' + (rank === 1 ? 'first' : '') + '" style="--d:' + (i * 0.12) + 's;--pc:' + p.color + '"><span class="medal">' + rank + '</span><span class="avatar">' + esc(p.name.charAt(0).toUpperCase()) + '</span><div><b>' + esc(p.name) + '</b><small>Đúng ' + p.correct + '/' + total + ' món</small></div><span class="pts">' + p.score + '</span></li>';
+    }).join('');
+    ovEnd.hidden = false;
+    SFX.win();
+    emit(W / 2, H * 0.28, 70, { angle: -Math.PI / 2, spread: 3.2, speed: 400, g: 480, life: 2.2, size: 5, colors: ['#ffd23f', '#ff6b9d', '#4cc9f0', '#fff', '#8ae65c'], shape: 'r' });
+    renderTurnBar(); renderPowers();
+    $('againBtn').focus();
+  }
+  function openSetup() {
+    state = 'setup'; turn = null; players = []; trapFor = -1;
+    resetStage(); measure();
+    ovEnd.hidden = true; ovTrap.hidden = true; ovConfirm.hidden = true; ovSetup.hidden = false;
+    renderTurnBar(); renderBoard(); renderPowers();
+  }
+
+  /* ---------- Quyền năng ---------- */
+  function usePower(k) {
+    if (!canUse(k)) return;
+    var p = players[turn.idx];
+    p.powers[k]--;
+    SFX.power();
+    if (k === 'hint') {
+      var wrongs = BIN_KEYS.filter(function (b) { return b !== sel.item.bin; });
+      sel.hintBin = wrongs[Math.floor(Math.random() * wrongs.length)];
+      sel.hinted = true;
+      var m = sel.el.querySelector('.mat'); m.textContent = 'Chất liệu: ' + sel.item.mat; m.hidden = false;
+      updateDim();
+      toast('Gợi ý: không phải ' + BIN[sel.hintBin].title.toLowerCase() + '. Món này chỉ còn 5 điểm.', '', 2.8);
+    } else if (k === 'trap') {
+      trapFor = (turn.idx + 1) % players.length; turn.trapSet = true; SFX.trap();
+      toast('Đã đặt bẫy: ' + players[trapFor].name + ' sẽ phải phân loại 3 món rác!', '', 3);
+    } else if (k === 'skip') {
+      var ex = cards.map(function (c) { return c.item.name; });
+      var it = pickItem(ex);
+      sel.item = it; sel.hinted = false; sel.hintBin = null;
+      sel.el.innerHTML = cardHTML(it); sel.el.setAttribute('aria-label', it.name);
+      updateDim();
+      toast('Đã đổi sang món rác khác', '', 1.6);
+    } else if (k === 'x2') {
+      turn.x2 = true;
+      toast('Điểm lượt này được nhân đôi!', 'good', 2);
+    }
+    renderTurnBar(); renderBoard(); renderPowers();
+  }
+
+  /* ---------- Kéo thả ---------- */
+  function cardOf(el) { for (var i = 0; i < cards.length; i++) if (cards[i].el === el) return cards[i]; return null; }
+  tray.addEventListener('pointerdown', function (e) {
+    if (state !== 'sorting' || busy) return;
+    var el = e.target.closest ? e.target.closest('.card') : null;
+    var c = el && cardOf(el);
+    if (!c || c.done) return;
+    e.preventDefault();
+    selectCard(c);
+    drag = { c: c, sx: e.clientX, sy: e.clientY, bx: c.tx, by: c.ty, moved: false, pid: e.pointerId };
+    el.classList.add('drag'); el.style.transition = 'none';
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  tray.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    drag.c.tx = drag.bx + dx; drag.c.ty = drag.by + dy;
+    applyT(drag.c, 1.06);
+    setHover(drag.moved ? binAtPoint(e.clientX, e.clientY) : null);
+  });
+  function endDrag(e, cancelled) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag, c = d.c;
+    drag = null; setHover(null);
+    c.el.classList.remove('drag');
+    var b = (!cancelled && d.moved) ? binAtPoint(e.clientX, e.clientY) : null;
+    if (b && state === 'sorting' && !busy) { sortCard(c, b.dataset.bin); return; }
+    if (d.moved) {
+      c.tx = d.bx; c.ty = d.by;
+      c.el.style.transition = 'transform .25s cubic-bezier(.3,1.4,.5,1)';
+      applyT(c, 0);
+      later(.3, function () { c.el.style.transition = ''; });
+    } else { c.el.style.transition = ''; }
+  }
+  tray.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  tray.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+  tray.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      var el = e.target.closest ? e.target.closest('.card') : null, c = el && cardOf(el);
+      if (c && !c.done && state === 'sorting' && !busy) { e.preventDefault(); selectCard(c); }
+    }
+  });
+
+  /* ---------- Cài đặt người chơi ---------- */
+  function renderSeg(id, values, current, fmt, onPick) {
+    var box = $(id);
+    box.innerHTML = values.map(function (v) { return '<button type="button" role="radio" aria-checked="' + (v === current ? 'true' : 'false') + '" data-v="' + v + '">' + fmt(v) + '</button>'; }).join('');
+    [].slice.call(box.children).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = parseInt(b.dataset.v, 10);
+        onPick(v);
+        [].slice.call(box.children).forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+      });
+    });
+  }
+  function renderNames() {
+    var box = $('names'), cur = [];
+    [].slice.call(box.querySelectorAll('input')).forEach(function (inp, k) { cur[k] = inp.value; });
+    var html = '';
+    for (var i = 0; i < setup.n; i++) {
+      var v = cur[i] !== undefined ? cur[i] : (setup.names[i] || ('Người chơi ' + (i + 1)));
+      html += '<label class="nm" style="--pc:' + COLORS[i] + '"><span class="avatar sm">' + (i + 1) + '</span><input id="nm' + i + '" type="text" maxlength="12" value="' + esc(v) + '" aria-label="Tên người chơi ' + (i + 1) + '"></label>';
+    }
+    box.innerHTML = html;
+  }
+  renderSeg('segN', [2, 3, 4, 5, 6], setup.n, function (v) { return v; }, function (v) { setup.n = v; renderNames(); });
+  renderSeg('segR', [3, 5, 8], setup.rounds, function (v) { return v + ' lượt'; }, function (v) { setup.rounds = v; });
+  renderNames();
+
+  /* ---------- Sự kiện ---------- */
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', function () { ovEnd.hidden = true; startGame(); });
+  $('changeBtn').addEventListener('click', function () { SFX.click(); openSetup(); });
+  $('shieldBtn').addEventListener('click', function () { resolveTrap(true); });
+  $('acceptBtn').addEventListener('click', function () { resolveTrap(false); });
+  nextBtn.addEventListener('click', goNext);
+  $('powers').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.pw') : null;
+    if (b && !b.disabled) usePower(b.dataset.k);
+  });
+  binEls.forEach(function (b) { b.addEventListener('click', function () { sortSelected(b.dataset.bin); }); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; ensureAudio(); paintSound(); SFX.click();
+    try { localStorage.setItem('phan-loai-rac-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  });
+  $('menuBtn').addEventListener('click', function () {
+    if (state === 'setup') return;
+    if (state === 'over') { openSetup(); return; }
+    ovConfirm.hidden = false; $('noBtn').focus();
+  });
+  $('yesBtn').addEventListener('click', function () { SFX.click(); openSetup(); });
+  $('noBtn').addEventListener('click', function () { ovConfirm.hidden = true; });
+  document.addEventListener('keydown', function (e) {
+    var map = { '1': 'organic', '2': 'recycle', '3': 'inorganic' };
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (map[e.key] && state === 'sorting') { sortSelected(map[e.key]); return; }
+    if (e.key === 'h' || e.key === 'H') usePower('hint');
+  });
+
+  /* ---------- Vòng lặp ---------- */
+  var lastTs = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+    lastTs = ts;
+    runTimers(dt);
+    if (state === 'driving' && dr) stepDrive(dt);
+    stepParts(dt);
+  }
+
+  /* ---------- Khởi động ---------- */
+  showFact(0); measure(); renderTurnBar(); renderBoard(); renderPowers();
+  requestAnimationFrame(frame);
+})();
+</script>
